@@ -1,8 +1,8 @@
 # StudyAI | Desktop study assistant
 
-I built StudyAI to turn my notes into study material. I can save a note, ask questions about it, and use it to generate a summary, a practice quiz or a set of flashcards.
+StudyAI is an AI-powered study assistant that turns notes into interactive study materials. Users can save notes, ask questions about their content, and generate summaries, practice quizzes or flashcards.
 
-This repository contains the Windows desktop version of StudyAI 4.6.1. I used Electron, JavaScript, HTML and CSS for the app, with optional Firebase sign-in and sync.
+This repository contains the Windows desktop version of StudyAI 4.6.1. The desktop application uses Electron, JavaScript, HTML and CSS, with optional Firebase sign-in and sync.
 
 ## Run locally
 
