@@ -1,10 +1,8 @@
 # StudyAI | Desktop study assistant
 
-StudyAI brings notes, chat, summaries, practice quizzes and flashcards into one Electron app. You can organize notes locally, then select a note as context for questions or revision material.
+I built StudyAI to turn my notes into study material. I can save a note, ask questions about it, and use it to generate a summary, a practice quiz or a set of flashcards.
 
-## About this source
-
-This project was recovered from the Windows desktop package of StudyAI 4.6.1. It includes the Electron entry point, preload script, interface and app icons. The development scripts and dependency list were reconstructed for local use. The original installer, Android project, personal settings and Firebase configuration are excluded.
+This repository contains the Windows desktop version of StudyAI 4.6.1. I used Electron, JavaScript, HTML and CSS for the app, with optional Firebase sign-in and sync.
 
 ## Run locally
 
@@ -15,7 +13,7 @@ npm install
 npm start
 ```
 
-Choose **Continue without account**. Open **Notes**, enter a title and some text, then save the note. The source build uses a separate `studyai-source-demo` data folder by default, so existing notes from the installed app will not automatically appear.
+Choose **Continue without account**. Open **Notes**, enter a title and some text, then save the note. Running the app with `npm start` saves notes in a separate `studyai-source-demo` folder by default.
 
 ## Optional services
 
