@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyAI</title>
+  <link rel="stylesheet" href="style.css"/>
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Mammoth (DOCX reader) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+    import { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, onSnapshot }
+      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+    window.__firebase = { initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      signOut, onAuthStateChanged, getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, onSnapshot };
+  </script>
+</head>
+<body>
+
+<!-- ═══ AUTH SCREEN ═══════════════════════════════════════════════════════════ -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-bg-glow"></div>
+  <div class="auth-box">
+
+    <!-- Brand -->
+    <div class="auth-brand">
+      <div class="auth-logo" style="background:none;box-shadow:none;padding:0">
+        <img src="icon.png" style="width:44px;height:44px;object-fit:contain;border-radius:12px"/>
+      </div>
+      <div>
+        <div class="auth-title">StudyAI</div>
+        <div class="auth-sub">Your personal AI study assistant</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabSignin">Sign in</button>
+      <button class="auth-tab" id="tabSignup">Create account</button>
+    </div>
+
+    <!-- Form -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="auth-field">
+        <label class="auth-label">Email address</label>
+        <div class="auth-input-wrap">
+          <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+          <input type="email" id="authEmail" class="auth-input" placeholder="Enter your email"/>
+        </div>
+      </div>
+
+      <div class="auth-field">
+        <label class="auth-label">Password</label>
+        <div class="auth-input-wrap">
+          <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <input type="password" id="authPassword" class="auth-input" placeholder="Enter your password"/>
+        </div>
+      </div>
+
+      <p id="authError" style="color:var(--red);font-size:0.8rem;display:none;padding:8px 12px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px"></p>
+
+      <button class="btn btn-primary auth-submit" id="authSubmit">Sign in</button>
+
+      <div class="auth-divider"><span>or</span></div>
+
+      <button class="auth-local-btn" id="authSkip">
+        Continue without account
+        <span>No cloud sync. AI features use external services.</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ SIDEBAR ═══════════════════════════════════════════════════════════════ -->
+<aside class="sidebar" id="mainApp" style="display:none">
+  <div class="sidebar-brand">
+    <div class="brand-mark" style="background:none;box-shadow:none">
+      <img src="icon.png" style="width:32px;height:32px;object-fit:contain;border-radius:8px"/>
+    </div>
+    <span class="brand-name">StudyAI</span>
+  </div>
+
+  <nav class="nav-section">
+    <button class="nav-btn active" data-page="chat">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>Chat
+    </button>
+    <button class="nav-btn" data-page="notes">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>Notes
+    </button>
+    <button class="nav-btn" data-page="summary">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>Summary
+    </button>
+    <button class="nav-btn" data-page="quiz">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>Quiz
+    </button>
+    <button class="nav-btn" data-page="flashcards">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <rect x="2" y="5" width="20" height="14" rx="2"/>
+        <line x1="2" y1="10" x2="22" y2="10"/>
+      </svg>Flashcards
+    </button>
+  </nav>
+
+  <div class="sidebar-divider"></div>
+
+  <div class="sidebar-user" id="sidebarUser"></div>
+
+  <button class="settings-btn" id="openSettings">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>Settings
+  </button>
+</aside>
+
+<!-- ═══ MAIN ════════════════════════════════════════════════════════════════════ -->
+<main class="main-content" id="mainContent" style="display:none">
+
+  <!-- ── CHAT ── -->
+  <section class="page" id="page-chat">
+    <div class="chat-topbar">
+      <div>
+        <div class="page-title">Chat</div>
+        <div class="page-sub">Ask questions, attach notes or upload files for context</div>
+      </div>
+      <div class="header-controls">
+        <span id="usageBadge" style="font-size:0.72rem;color:var(--t3);padding:5px 10px;background:var(--glass-1);border:1px solid var(--glass-border);border-radius:20px"></span>
+        <button class="btn btn-ghost btn-sm" id="refreshSyncBtn" title="Sync from cloud">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"/>
+            <polyline points="1 20 1 14 7 14"/>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+          Sync
+        </button>
+        <button class="btn btn-ghost btn-sm" id="newChatBtn">New conversation</button>
+      </div>
+    </div>
+    <div class="chat-tabs-row" id="chatTabs"></div>
+    <div class="chat-body">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-empty" id="chatEmpty">
+          <div class="empty-orb">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(79,142,247,0.8)" stroke-width="1.75">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <h3>Start a conversation</h3>
+          <p>Type a question below or select a note for context.</p>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="composer-attachments" id="composerAttachments"></div>
+        <div class="composer-input-row">
+          <label class="attach-label" title="Attach file">
+            <input type="file" id="fileUpload" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt" hidden multiple/>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+            </svg>
+          </label>
+          <div class="context-pill">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--t3);flex-shrink:0">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            </svg>
+            <select id="chatNoteSelect"><option value="">No note selected</option></select>
+          </div>
+          <textarea id="chatInput" placeholder="Ask anything…" rows="1"></textarea>
+          <button class="send-btn" id="sendChat">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── NOTES ── -->
+  <section class="page scroll-page" id="page-notes">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Notes</div>
+        <div class="page-sub">Save study material to use across all features</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer" title="Import PDF, DOCX, PPTX or TXT">
+          <input type="file" id="noteFileImport" accept=".pdf,.doc,.docx,.txt" hidden/>
+          Import file
+        </label>
+        <button class="btn btn-primary" id="saveNotes">Save note</button>
+      </div>
+    </div>
+    <div style="margin-top:22px">
+      <div class="notes-composer">
+        <input type="text" class="note-title-input" id="noteTitleInput" placeholder="Untitled note"/>
+        <textarea class="notes-body" id="notesInput" placeholder="Paste or type your study content here…"></textarea>
+        <div class="composer-footer">
+          <span class="char-count" id="charCount">0 characters</span>
+          <button class="btn btn-ghost btn-sm" id="clearNotes">Clear</button>
+        </div>
+      </div>
+    </div>
+    <div class="section-label">Saved notes</div>
+    <div class="notes-list" id="savedNotesList"></div>
+  </section>
+
+  <!-- ── SUMMARY ── -->
+  <section class="page scroll-page" id="page-summary">
+    <div class="page-header">
+      <div><div class="page-title">Summary</div>
+      <div class="page-sub">Generate a concise AI summary from any saved note</div></div>
+    </div>
+    <div style="margin-top:22px">
+      <div class="glass-card tool-card">
+        <label class="field-label">Select note</label>
+        <select id="summaryNoteSelect"><option value="">Select a note to summarize</option></select>
+        <div style="margin-top:14px">
+          <button class="btn btn-primary" id="generateSummary">Generate summary</button>
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <div id="summaryTOC" class="summary-toc" style="display:none"></div>
+        <div class="ai-output" id="summaryOutput" style="margin-top:12px"></div>
+        <div id="summaryBadge" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── QUIZ ── -->
+  <section class="page scroll-page" id="page-quiz">
+    <div class="page-header">
+      <div><div class="page-title">Quiz</div>
+      <div class="page-sub">Test your knowledge with AI-generated questions</div></div>
+    </div>
+    <div style="margin-top:22px">
+      <div class="glass-card tool-card">
+        <label class="field-label">Select note</label>
+        <select id="quizNoteSelect"><option value="">Select a note to generate a quiz</option></select>
+        <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="generateQuiz">Generate quiz</button>
+          <div style="display:flex;align-items:center;gap:8px">
+            <label style="font-size:0.78rem;color:var(--t3)">Questions</label>
+            <select id="quizCount" style="width:70px;padding:8px 10px;font-size:0.84rem">
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="8">8</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="resetQuizBtn" style="display:none">Reset quiz</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;padding:8px 0 0">
+      <button class="btn btn-ghost btn-sm" id="resetQuizBtn" style="display:none">↺ Reset quiz</button>
+    </div>
+    <div id="quizContainer" style="margin-top:8px;padding:0 0 20px"></div>
+  </section>
+
+  <!-- ── FLASHCARDS ── -->
+  <section class="page scroll-page" id="page-flashcards">
+    <div class="page-header">
+      <div><div class="page-title">Flashcards</div>
+      <div class="page-sub">Click any card to reveal the answer</div></div>
+      <div class="header-controls" id="flashControls" style="display:none">
+        <button class="btn btn-ghost btn-sm" id="shuffleFlash">Shuffle</button>
+        <button class="btn btn-ghost btn-sm" id="resetFlash">Reset progress</button>
+      </div>
+    </div>
+    <div style="margin-top:22px">
+      <div class="glass-card tool-card">
+        <label class="field-label">Select note</label>
+        <select id="flashNoteSelect"><option value="">Select a note to generate flashcards</option></select>
+        <div style="margin-top:14px">
+          <button class="btn btn-primary" id="generateFlash">Generate flashcards</button>
+        </div>
+      </div>
+    </div>
+    <div class="flashcards-grid" id="flashcardsContainer"></div>
+  </section>
+
+</main>
+
+<!-- ═══ SETTINGS MODAL ════════════════════════════════════════════════════════ -->
+<div class="modal-backdrop hidden" id="settingsModal">
+  <div class="modal-box settings-modal">
+    <div class="modal-head">
+      <h2>Settings</h2>
+      <button class="modal-close" id="closeSettings">✕</button>
+    </div>
+
+    <!-- Account section at top -->
+    <div class="settings-section" id="accountSection">
+      <div class="settings-section-label">Account</div>
+      <div id="accountLoggedIn" style="display:none">
+        <div class="settings-account-row">
+          <div class="settings-account-avatar" id="accountAvatar"></div>
+          <div>
+            <div style="font-size:0.875rem;font-weight:500;color:var(--t1)" id="accountEmail"></div>
+            <div style="font-size:0.72rem;color:var(--accent);margin-top:2px">● Synced to cloud</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="signOutBtn" style="margin-left:auto">Sign out</button>
+        </div>
+      </div>
+      <div id="accountLoggedOut">
+        <div class="settings-account-row" style="opacity:0.7">
+          <div class="settings-account-avatar" style="background:var(--glass-2)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:0.875rem;color:var(--t2)">Not signed in</div>
+            <div style="font-size:0.72rem;color:var(--t3);margin-top:2px">Data is local only</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="goToSignIn" style="margin-left:auto">Sign in</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Provider -->
+    <div class="settings-section">
+      <div class="settings-section-label">AI Provider</div>
+      <select id="aiProvider" class="settings-select">
+        <option value="openai">OpenAI GPT-5.4 Nano (recommended)</option>
+        <option value="groq">Groq Llama 3.1 8B (free)</option>
+      </select>
+      <div id="openaiKeyWrap" style="margin-top:10px">
+        <div class="settings-input-row">
+          <input type="password" id="openaiKeyInput" placeholder="sk-…"/>
+          <a href="https://platform.openai.com" target="_blank" class="settings-link">Get key ↗</a>
+        </div>
+      </div>
+      <div id="groqKeyWrap" style="display:none;margin-top:10px">
+        <div class="settings-input-row">
+          <input type="password" id="apiKeyInput" placeholder="gsk_…"/>
+          <a href="https://console.groq.com" target="_blank" class="settings-link">Get key ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Smart RAG -->
+    <div class="settings-section">
+      <div class="settings-section-label">Smart Knowledge Base</div>
+      <div class="settings-input-row">
+        <input type="password" id="hfKeyInput" placeholder="hf_…"/>
+        <a href="https://huggingface.co/settings/tokens" target="_blank" class="settings-link">Get token ↗</a>
+      </div>
+      <p class="modal-hint" style="margin-top:6px">Hugging Face token — enables semantic search across your notes and chat history</p>
+    </div>
+
+    <!-- Appearance -->
+    <div class="settings-section">
+      <div class="settings-section-label">Appearance</div>
+      <div class="settings-toggle-row">
+        <span style="font-size:0.875rem;color:var(--t1)">Light mode</span>
+        <button class="theme-toggle" id="themeToggle"><span class="theme-thumb"></span></button>
+      </div>
+    </div>
+
+    <!-- Sound -->
+    <div class="settings-section">
+      <div class="settings-section-label">Sound Effects</div>
+      <div class="settings-toggle-row">
+        <span style="font-size:0.875rem;color:var(--t1)">Quiz &amp; flashcard sounds</span>
+        <button class="theme-toggle" id="soundToggle"><span class="theme-thumb"></span></button>
+      </div>
+    </div>
+
+    <!-- Zoom -->
+    <div class="settings-section">
+      <div class="settings-section-label">Display Zoom</div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <p class="modal-hint">Use <strong style="color:var(--t2)">Ctrl + / Ctrl −</strong> to zoom · <strong style="color:var(--t2)">Ctrl 0</strong> to reset</p>
+        <span id="zoomDisplay" style="font-size:0.8rem;color:var(--accent);font-weight:600;background:var(--accent-dim);padding:3px 10px;border-radius:20px;border:1px solid rgba(79,142,247,0.2)">100%</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="saveApiKey" style="width:100%;justify-content:center;margin-top:4px">Save settings</button>
+  </div>
+</div>
+
+<!-- File import progress toast -->
+<div id="importToast" style="display:none;position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--glass-border2);border-radius:12px;padding:12px 18px;font-size:0.84rem;color:var(--t1);z-index:300;box-shadow:0 8px 24px rgba(0,0,0,0.3)"></div>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>

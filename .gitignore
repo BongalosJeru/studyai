@@ -1,0 +1,13 @@
+node_modules/
+dist/
+out/
+release/
+.env
+.env.*
+config.json
+*.log
+*.exe
+*.asar
+*.zip
+.DS_Store
+Thumbs.db
