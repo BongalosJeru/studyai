@@ -1,44 +1,58 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
+<meta name="notelume-release" content="4.7.0">
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>StudyAI</title>
+  <title>Notelume</title>
   <link rel="stylesheet" href="style.css"/>
   <!-- PDF.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Mammoth (DOCX reader) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <!-- Firebase -->
+  <script src="notelume-config.js"></script>
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged }
-      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-    import { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, onSnapshot }
-      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+    if(window.studyFirebaseConfig?.apiKey){try{
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js');
+    const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+    const { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
     window.__firebase = { initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
       signOut, onAuthStateChanged, getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, onSnapshot };
+  window.dispatchEvent(new Event("firebase-ready"));
+    }catch{window.cloudFailed=true;window.dispatchEvent(new Event('cloud-state'))}}
   </script>
 </head>
 <body>
+<div id="nativeStrip" hidden><img src="notelume-mark.webp" alt="">Notelume</div>
 
 <!-- ═══ AUTH SCREEN ═══════════════════════════════════════════════════════════ -->
 <div id="authScreen" class="auth-screen">
-  <div class="auth-bg-glow"></div>
+  <div class="land" aria-hidden="true"><i></i><svg viewBox="0 0 1600 900" preserveAspectRatio="none">
+<defs>
+<path id="fir" d="M0 -50L-8 -24H-5L-13 -10H-8L-17 0H17L8 -10H13L5 -24H8Z"/>
+<linearGradient id="lake" x2="0" y2="1"><stop stop-color="#ac9ddd"/><stop offset="1" stop-color="#302e71"/></linearGradient>
+<g id="range">
+<path fill="#ab88ca" d="M0 320L189 389 240 380 420 497 672 344 748 365 866 288 1050 440 1600 220V640H0Z"/>
+<path fill="#836bc2" d="M0 359L247 455 315 439 485 532 704 416 865 447 1030 314 1600 457V640H0Z"/>
+<path fill="#6055a8" d="M0 433Q133 420 366 544T791 499L964 453 1200 520 1600 372V640H0Z"/>
+<path fill="#433f89" d="M0 455Q255 519 403 584T869 534T1600 453V640H0Z"/>
+<path fill="#2f3068" d="M0 519Q346 649 594 613T1600 515V640H0Z"/>
+<g fill="#24265b"><use href="#fir" transform="translate(-10 634) scale(0.70)"/><use href="#fir" transform="translate(2 634) scale(0.50)"/><use href="#fir" transform="translate(14 634) scale(0.52)"/><use href="#fir" transform="translate(26 634) scale(0.56)"/><use href="#fir" transform="translate(38 634) scale(0.68)"/><use href="#fir" transform="translate(50 634) scale(0.76)"/><use href="#fir" transform="translate(62 634) scale(1.08)"/><use href="#fir" transform="translate(74 634) scale(1.10)"/><use href="#fir" transform="translate(86 634) scale(0.92)"/><use href="#fir" transform="translate(98 634) scale(1.16)"/><use href="#fir" transform="translate(110 634) scale(0.70)"/><use href="#fir" transform="translate(122 634) scale(0.72)"/><use href="#fir" transform="translate(134 634) scale(1.06)"/><use href="#fir" transform="translate(146 634) scale(0.42)"/><use href="#fir" transform="translate(158 634) scale(0.60)"/><use href="#fir" transform="translate(170 634) scale(1.20)"/><use href="#fir" transform="translate(182 634) scale(0.44)"/><use href="#fir" transform="translate(194 634) scale(0.96)"/><use href="#fir" transform="translate(206 634) scale(0.52)"/><use href="#fir" transform="translate(218 634) scale(0.48)"/><use href="#fir" transform="translate(230 634) scale(0.68)"/><use href="#fir" transform="translate(242 634) scale(1.06)"/><use href="#fir" transform="translate(254 634) scale(0.80)"/><use href="#fir" transform="translate(266 634) scale(1.18)"/><use href="#fir" transform="translate(278 634) scale(0.56)"/><use href="#fir" transform="translate(290 634) scale(0.18)"/><use href="#fir" transform="translate(302 634) scale(0.14)"/><use href="#fir" transform="translate(314 634) scale(0.22)"/><use href="#fir" transform="translate(326 634) scale(0.14)"/><use href="#fir" transform="translate(338 634) scale(0.36)"/><use href="#fir" transform="translate(350 634) scale(0.24)"/><use href="#fir" transform="translate(362 634) scale(0.34)"/><use href="#fir" transform="translate(374 634) scale(0.27)"/><use href="#fir" transform="translate(386 634) scale(0.13)"/><use href="#fir" transform="translate(398 634) scale(0.31)"/><use href="#fir" transform="translate(410 634) scale(0.40)"/><use href="#fir" transform="translate(422 634) scale(0.16)"/><use href="#fir" transform="translate(434 634) scale(0.36)"/><use href="#fir" transform="translate(446 634) scale(0.14)"/><use href="#fir" transform="translate(458 634) scale(0.29)"/><use href="#fir" transform="translate(470 634) scale(0.25)"/><use href="#fir" transform="translate(482 634) scale(0.17)"/><use href="#fir" transform="translate(494 634) scale(0.18)"/><use href="#fir" transform="translate(506 634) scale(0.20)"/><use href="#fir" transform="translate(518 634) scale(0.39)"/><use href="#fir" transform="translate(530 634) scale(0.19)"/><use href="#fir" transform="translate(542 634) scale(0.20)"/><use href="#fir" transform="translate(554 634) scale(0.14)"/><use href="#fir" transform="translate(566 634) scale(0.37)"/><use href="#fir" transform="translate(578 634) scale(0.25)"/><use href="#fir" transform="translate(590 634) scale(0.34)"/><use href="#fir" transform="translate(602 634) scale(0.41)"/><use href="#fir" transform="translate(614 634) scale(0.14)"/><use href="#fir" transform="translate(626 634) scale(0.29)"/><use href="#fir" transform="translate(638 634) scale(0.38)"/><use href="#fir" transform="translate(650 634) scale(0.18)"/><use href="#fir" transform="translate(662 634) scale(0.34)"/><use href="#fir" transform="translate(674 634) scale(0.41)"/><use href="#fir" transform="translate(686 634) scale(0.19)"/><use href="#fir" transform="translate(698 634) scale(0.27)"/><use href="#fir" transform="translate(710 634) scale(0.33)"/><use href="#fir" transform="translate(722 634) scale(0.27)"/><use href="#fir" transform="translate(734 634) scale(0.24)"/><use href="#fir" transform="translate(746 634) scale(0.62)"/><use href="#fir" transform="translate(758 634) scale(1.12)"/><use href="#fir" transform="translate(770 634) scale(0.80)"/><use href="#fir" transform="translate(782 634) scale(0.70)"/><use href="#fir" transform="translate(794 634) scale(0.62)"/><use href="#fir" transform="translate(806 634) scale(0.90)"/><use href="#fir" transform="translate(818 634) scale(1.02)"/><use href="#fir" transform="translate(830 634) scale(0.96)"/><use href="#fir" transform="translate(842 634) scale(1.06)"/><use href="#fir" transform="translate(854 634) scale(0.54)"/><use href="#fir" transform="translate(866 634) scale(0.46)"/><use href="#fir" transform="translate(878 634) scale(0.92)"/><use href="#fir" transform="translate(890 634) scale(1.20)"/><use href="#fir" transform="translate(902 634) scale(0.92)"/><use href="#fir" transform="translate(914 634) scale(0.88)"/><use href="#fir" transform="translate(926 634) scale(1.18)"/><use href="#fir" transform="translate(938 634) scale(1.12)"/><use href="#fir" transform="translate(950 634) scale(0.86)"/><use href="#fir" transform="translate(962 634) scale(0.80)"/><use href="#fir" transform="translate(974 634) scale(0.92)"/><use href="#fir" transform="translate(986 634) scale(0.92)"/><use href="#fir" transform="translate(998 634) scale(0.58)"/><use href="#fir" transform="translate(1010 634) scale(0.46)"/><use href="#fir" transform="translate(1022 634) scale(0.52)"/><use href="#fir" transform="translate(1034 634) scale(0.54)"/><use href="#fir" transform="translate(1046 634) scale(0.92)"/><use href="#fir" transform="translate(1058 634) scale(0.62)"/><use href="#fir" transform="translate(1070 634) scale(0.56)"/><use href="#fir" transform="translate(1082 634) scale(0.74)"/><use href="#fir" transform="translate(1094 634) scale(1.00)"/><use href="#fir" transform="translate(1106 634) scale(1.02)"/><use href="#fir" transform="translate(1118 634) scale(0.86)"/><use href="#fir" transform="translate(1130 634) scale(0.80)"/><use href="#fir" transform="translate(1142 634) scale(0.60)"/><use href="#fir" transform="translate(1154 634) scale(0.72)"/><use href="#fir" transform="translate(1166 634) scale(0.80)"/><use href="#fir" transform="translate(1178 634) scale(0.48)"/><use href="#fir" transform="translate(1190 634) scale(0.50)"/><use href="#fir" transform="translate(1202 634) scale(0.46)"/><use href="#fir" transform="translate(1214 634) scale(1.00)"/><use href="#fir" transform="translate(1226 634) scale(0.58)"/><use href="#fir" transform="translate(1238 634) scale(0.90)"/><use href="#fir" transform="translate(1250 634) scale(0.40)"/><use href="#fir" transform="translate(1262 634) scale(1.04)"/><use href="#fir" transform="translate(1274 634) scale(1.08)"/><use href="#fir" transform="translate(1286 634) scale(0.38)"/><use href="#fir" transform="translate(1298 634) scale(0.38)"/><use href="#fir" transform="translate(1310 634) scale(1.20)"/><use href="#fir" transform="translate(1322 634) scale(1.20)"/><use href="#fir" transform="translate(1334 634) scale(0.60)"/><use href="#fir" transform="translate(1346 634) scale(0.70)"/><use href="#fir" transform="translate(1358 634) scale(1.02)"/><use href="#fir" transform="translate(1370 634) scale(1.00)"/><use href="#fir" transform="translate(1382 634) scale(0.40)"/><use href="#fir" transform="translate(1394 634) scale(0.76)"/><use href="#fir" transform="translate(1406 634) scale(1.22)"/><use href="#fir" transform="translate(1418 634) scale(0.98)"/><use href="#fir" transform="translate(1430 634) scale(0.52)"/><use href="#fir" transform="translate(1442 634) scale(1.00)"/><use href="#fir" transform="translate(1454 634) scale(1.08)"/><use href="#fir" transform="translate(1466 634) scale(0.90)"/><use href="#fir" transform="translate(1478 634) scale(1.06)"/><use href="#fir" transform="translate(1490 634) scale(0.88)"/><use href="#fir" transform="translate(1502 634) scale(1.10)"/><use href="#fir" transform="translate(1514 634) scale(0.86)"/><use href="#fir" transform="translate(1526 634) scale(0.78)"/><use href="#fir" transform="translate(1538 634) scale(0.78)"/><use href="#fir" transform="translate(1550 634) scale(1.08)"/><use href="#fir" transform="translate(1562 634) scale(0.68)"/><use href="#fir" transform="translate(1574 634) scale(0.38)"/><use href="#fir" transform="translate(1586 634) scale(0.70)"/><use href="#fir" transform="translate(1598 634) scale(0.38)"/><path d="M0 632H1600V640H0Z"/></g></g></defs>
+<g fill="#fffaec" opacity=".78"><circle cx="1328" cy="245" r="1.6"/><circle cx="567" cy="146" r="0.7"/><circle cx="151" cy="33" r="1"/><circle cx="1105" cy="170" r="1"/><circle cx="762" cy="427" r="1"/><circle cx="375" cy="126" r="0.7"/><circle cx="1005" cy="420" r="0.7"/><circle cx="1494" cy="326" r="1.6"/><circle cx="1339" cy="40" r="1.6"/><circle cx="870" cy="396" r="1"/><circle cx="1515" cy="26" r="1.6"/><circle cx="900" cy="179" r="0.7"/><circle cx="1316" cy="244" r="1"/><circle cx="281" cy="313" r="1"/><circle cx="1249" cy="332" r="0.7"/><circle cx="1442" cy="417" r="1.6"/><circle cx="288" cy="50" r="1"/><circle cx="1539" cy="154" r="1.6"/><circle cx="76" cy="397" r="1.6"/><circle cx="1086" cy="43" r="0.7"/><circle cx="941" cy="362" r="0.7"/><circle cx="542" cy="276" r="0.7"/><circle cx="354" cy="332" r="0.7"/><circle cx="925" cy="399" r="0.7"/><circle cx="709" cy="293" r="1.6"/><circle cx="851" cy="33" r="1"/><circle cx="896" cy="417" r="1"/><circle cx="722" cy="6" r="1"/><circle cx="321" cy="400" r="1"/><circle cx="363" cy="247" r="1"/><circle cx="1057" cy="31" r="1.6"/><circle cx="510" cy="87" r="0.7"/><circle cx="1565" cy="376" r="1"/><circle cx="1138" cy="46" r="1"/><circle cx="692" cy="391" r="0.7"/><circle cx="805" cy="175" r="1.6"/><circle cx="234" cy="154" r="1"/><circle cx="1138" cy="356" r="1.6"/><circle cx="168" cy="153" r="1"/><circle cx="949" cy="145" r="1.6"/><circle cx="240" cy="299" r="0.7"/><circle cx="583" cy="110" r="1"/><circle cx="1135" cy="277" r="1.6"/><circle cx="247" cy="1" r="1.6"/><circle cx="117" cy="190" r="0.7"/><circle cx="606" cy="358" r="1.6"/><circle cx="198" cy="16" r="1.6"/><circle cx="866" cy="210" r="1.6"/><circle cx="943" cy="377" r="0.7"/><circle cx="370" cy="432" r="1"/><circle cx="1519" cy="7" r="1.6"/><circle cx="389" cy="116" r="1"/><circle cx="392" cy="429" r="1.6"/><circle cx="674" cy="425" r="1"/><circle cx="128" cy="176" r="0.7"/><circle cx="375" cy="32" r="0.7"/><circle cx="603" cy="119" r="0.7"/><circle cx="946" cy="309" r="1"/><circle cx="209" cy="119" r="1.6"/><circle cx="754" cy="143" r="0.7"/><circle cx="1349" cy="251" r="0.7"/><circle cx="639" cy="273" r="1"/><circle cx="437" cy="425" r="1"/><circle cx="622" cy="343" r="0.7"/><circle cx="1043" cy="418" r="0.7"/><circle cx="1471" cy="366" r="1"/><circle cx="1164" cy="354" r="0.7"/><circle cx="464" cy="63" r="1"/><circle cx="1245" cy="315" r="1.6"/><circle cx="1432" cy="40" r="0.7"/><circle cx="888" cy="162" r="1"/><circle cx="89" cy="64" r="0.7"/><circle cx="820" cy="44" r="1"/><circle cx="418" cy="84" r="1.6"/><circle cx="1508" cy="363" r="0.7"/><circle cx="383" cy="227" r="0.7"/><circle cx="1188" cy="305" r="1.6"/><circle cx="909" cy="308" r="0.7"/><circle cx="454" cy="143" r="1.6"/><circle cx="415" cy="48" r="1.6"/><circle cx="1225" cy="279" r="1"/><circle cx="748" cy="168" r="1.6"/><circle cx="1029" cy="106" r="1"/><circle cx="1425" cy="97" r="0.7"/><circle cx="17" cy="179" r="0.7"/><circle cx="1067" cy="102" r="1.6"/><circle cx="659" cy="194" r="1"/><circle cx="692" cy="33" r="0.7"/><circle cx="1218" cy="37" r="1.6"/><circle cx="1567" cy="375" r="0.7"/><circle cx="1427" cy="407" r="1.6"/><circle cx="266" cy="24" r="1.6"/><circle cx="1003" cy="278" r="0.7"/><circle cx="917" cy="53" r="1.6"/><circle cx="1532" cy="68" r="1"/><circle cx="1347" cy="293" r="1"/><circle cx="1437" cy="169" r="1.6"/><circle cx="1084" cy="276" r="1"/><circle cx="688" cy="318" r="0.7"/><circle cx="1023" cy="176" r="1"/><circle cx="1522" cy="246" r="1"/><circle cx="998" cy="96" r="1.6"/><circle cx="1339" cy="113" r="1.6"/><circle cx="1503" cy="314" r="1.6"/><circle cx="491" cy="114" r="1.6"/><circle cx="715" cy="55" r="1"/><circle cx="1416" cy="151" r="1.6"/><circle cx="337" cy="391" r="1"/><circle cx="1000" cy="136" r="1"/><circle cx="536" cy="14" r="0.7"/><circle cx="224" cy="269" r="1"/><circle cx="1093" cy="21" r="0.7"/><circle cx="914" cy="434" r="0.7"/></g><use href="#range"/>
+<path fill="url(#lake)" d="M0 640H1600V900H0Z"/><use href="#range" transform="translate(0 1139) scale(1 -.78)" opacity=".45"/>
+<path stroke="#ffedda" stroke-width="2" opacity=".45" d="M392 674h89m-33 10h45m-132 35h112m-48 9h70m-101 35h44m5 27h94m-170 54h142"/></svg></div>
   <div class="auth-box">
 
     <!-- Brand -->
     <div class="auth-brand">
       <div class="auth-logo" style="background:none;box-shadow:none;padding:0">
-        <img src="icon.png" style="width:44px;height:44px;object-fit:contain;border-radius:12px"/>
+        <img src="notelume-mark.webp" style="width:44px;height:44px;object-fit:contain;border-radius:12px"/>
       </div>
       <div>
-        <div class="auth-title">StudyAI</div>
-        <div class="auth-sub">Your personal AI study assistant</div>
+        <div class="auth-title">Notelume</div>
+        <div class="auth-sub" id="welcomeLine">Welcome back</div>
       </div>
     </div>
 
-    <!-- Tabs -->
+    <p id="accountHint" role="status" hidden></p>
     <div class="auth-tabs">
       <button class="auth-tab active" id="tabSignin">Sign in</button>
       <button class="auth-tab" id="tabSignup">Create account</button>
@@ -47,7 +61,7 @@
     <!-- Form -->
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="auth-field">
-        <label class="auth-label">Email address</label>
+        <label class="auth-label" for="authEmail">Email address</label>
         <div class="auth-input-wrap">
           <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
@@ -58,17 +72,17 @@
       </div>
 
       <div class="auth-field">
-        <label class="auth-label">Password</label>
+        <label class="auth-label" for="authPassword">Password</label>
         <div class="auth-input-wrap">
           <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <input type="password" id="authPassword" class="auth-input" placeholder="Enter your password"/>
+          <input type="password" id="authPassword" class="auth-input" autocomplete="current-password" placeholder="Enter your password"/><button id="peekPass" type="button">Show</button>
         </div>
       </div>
 
-      <p id="authError" style="color:var(--red);font-size:0.8rem;display:none;padding:8px 12px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px"></p>
+      <p id="authError" role="alert" style="color:var(--red);font-size:0.8rem;display:none;padding:8px 12px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px"></p>
 
       <button class="btn btn-primary auth-submit" id="authSubmit">Sign in</button>
 
@@ -76,7 +90,7 @@
 
       <button class="auth-local-btn" id="authSkip">
         Continue without account
-        <span>No cloud sync. AI features use external services.</span>
+        <span>Study locally on this device. No API key required.</span>
       </button>
     </div>
 
@@ -87,12 +101,13 @@
 <aside class="sidebar" id="mainApp" style="display:none">
   <div class="sidebar-brand">
     <div class="brand-mark" style="background:none;box-shadow:none">
-      <img src="icon.png" style="width:32px;height:32px;object-fit:contain;border-radius:8px"/>
+      <img src="notelume-mark.webp" style="width:32px;height:32px;object-fit:contain;border-radius:8px"/>
     </div>
-    <span class="brand-name">StudyAI</span>
+    <span class="brand-name">Notelume</span>
   </div>
 
   <nav class="nav-section">
+<button class="nav-btn" data-page="today"><svg class="nav-icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M3 10h18M8 3v5M16 3v5M8 15h4"/></svg>Today</button>
     <button class="nav-btn active" data-page="chat">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -142,11 +157,28 @@
 <main class="main-content" id="mainContent" style="display:none">
 
   <!-- ── CHAT ── -->
-  <section class="page" id="page-chat">
+  <section class="page scroll-page" id="page-today">
+ <div class="desk">
+  <div class="deskhead"><h1>Today</h1><time id="dateLabel"></time></div>
+  <div class="vista">
+    <small id="focusLabel"></small><h2 id="focusTitle"></h2>
+    <p id="focusDesc"></p><button id="focusAction"></button>
+  </div>
+  <h3>Study tools</h3>
+  <div class="shortcuts">
+   <button data-tool="summary"><b><svg viewBox="0 0 24 24"><path d="M5 5h14M5 10h10M5 15h14M5 20h8"/></svg></b>Summary</button>
+   <button data-tool="quiz"><b><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></b>Quiz</button>
+   <button data-tool="flashcards"><b><svg viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="13" rx="3"/><path d="M3 15V6q0-3 3-3h10"/></svg></b>Flashcards</button>
+  </div>
+  <div class="deskhead recent"><h3>Recent notes</h3><button id="browse">View all</button></div>
+  <div id="recentList"></div>
+ </div>
+</section>
+<section class="page" id="page-chat">
     <div class="chat-topbar">
       <div>
         <div class="page-title">Chat</div>
-        <div class="page-sub">Ask questions, attach notes or upload files for context</div>
+        <div class="page-sub">Without a provider, search for keywords in notes or attachments.</div>
       </div>
       <div class="header-controls">
         <span id="usageBadge" style="font-size:0.72rem;color:var(--t3);padding:5px 10px;background:var(--glass-1);border:1px solid var(--glass-border);border-radius:20px"></span>
@@ -158,10 +190,10 @@
           </svg>
           Sync
         </button>
-        <button class="btn btn-ghost btn-sm" id="newChatBtn">New conversation</button>
+        <button class="btn btn-ghost btn-sm" id="newChatBtn">New chat</button>
       </div>
     </div>
-    <div class="chat-tabs-row" id="chatTabs"></div>
+    <div class="chat-tabs-row" id="chatTabs" aria-label="Saved conversations"></div>
     <div class="chat-body">
       <div class="chat-messages" id="chatMessages">
         <div class="chat-empty" id="chatEmpty">
@@ -178,7 +210,7 @@
         <div class="composer-attachments" id="composerAttachments"></div>
         <div class="composer-input-row">
           <label class="attach-label" title="Attach file">
-            <input type="file" id="fileUpload" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt" hidden multiple/>
+            <input type="file" id="fileUpload" accept="image/jpeg,image/png,image/webp,.pdf,.docx,.txt,.md" hidden multiple/>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
             </svg>
@@ -189,7 +221,7 @@
             </svg>
             <select id="chatNoteSelect"><option value="">No note selected</option></select>
           </div>
-          <textarea id="chatInput" placeholder="Ask anything…" rows="1"></textarea>
+          <div id="chatInput" class="richBox" data-hint="Ask a question or find a keyword…" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true"></div>
           <button class="send-btn" id="sendChat">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <line x1="22" y1="2" x2="11" y2="13"/>
@@ -206,11 +238,11 @@
     <div class="page-header">
       <div>
         <div class="page-title">Notes</div>
-        <div class="page-sub">Save study material to use across all features</div>
+        <div class="page-sub">Write or import a note, then choose a study tool below.</div>
       </div>
       <div style="display:flex;gap:8px">
-        <label class="btn btn-ghost btn-sm" style="cursor:pointer" title="Import PDF, DOCX, PPTX or TXT">
-          <input type="file" id="noteFileImport" accept=".pdf,.doc,.docx,.txt" hidden/>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer" title="Import PDF, DOCX, Markdown or TXT">
+          <input type="file" id="noteFileImport" accept=".pdf,.docx,.txt,.md" hidden/>
           Import file
         </label>
         <button class="btn btn-primary" id="saveNotes">Save note</button>
@@ -219,7 +251,7 @@
     <div style="margin-top:22px">
       <div class="notes-composer">
         <input type="text" class="note-title-input" id="noteTitleInput" placeholder="Untitled note"/>
-        <textarea class="notes-body" id="notesInput" placeholder="Paste or type your study content here…"></textarea>
+        <div id="notesInput" class="richBox" data-hint="Paste or type your study content here…" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true"></div>
         <div class="composer-footer">
           <span class="char-count" id="charCount">0 characters</span>
           <button class="btn btn-ghost btn-sm" id="clearNotes">Clear</button>
@@ -227,14 +259,14 @@
       </div>
     </div>
     <div class="section-label">Saved notes</div>
-    <div class="notes-list" id="savedNotesList"></div>
+    <input type="search" id="findNotes" placeholder="Search titles and text     Ctrl + K" aria-label="Search notes"/><div class="notes-list" id="savedNotesList"></div>
   </section>
 
   <!-- ── SUMMARY ── -->
   <section class="page scroll-page" id="page-summary">
     <div class="page-header">
       <div><div class="page-title">Summary</div>
-      <div class="page-sub">Generate a concise AI summary from any saved note</div></div>
+      <div class="page-sub">Review key sentences locally or generate a summary with a provider.</div></div>
     </div>
     <div style="margin-top:22px">
       <div class="glass-card tool-card">
@@ -256,13 +288,14 @@
   <section class="page scroll-page" id="page-quiz">
     <div class="page-header">
       <div><div class="page-title">Quiz</div>
-      <div class="page-sub">Test your knowledge with AI-generated questions</div></div>
+      <div class="page-sub">Practice missing terms locally or use a provider for custom questions.</div></div>
     </div>
     <div style="margin-top:22px">
       <div class="glass-card tool-card">
         <label class="field-label">Select note</label>
         <select id="quizNoteSelect"><option value="">Select a note to generate a quiz</option></select>
         <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <label class="examMode" title="Turn off for instant practice feedback"><input id="examMode" aria-label="Exam mode. Turn off for immediate practice feedback." type="checkbox" checked><span>Exam</span><span>Practice</span></label>
           <button class="btn btn-primary" id="generateQuiz">Generate quiz</button>
           <div style="display:flex;align-items:center;gap:8px">
             <label style="font-size:0.78rem;color:var(--t3)">Questions</label>
@@ -273,12 +306,12 @@
               <option value="10">10</option>
             </select>
           </div>
-          <button class="btn btn-ghost btn-sm" id="resetQuizBtn" style="display:none">Reset quiz</button>
+
         </div>
       </div>
     </div>
     <div style="display:flex;justify-content:flex-end;padding:8px 0 0">
-      <button class="btn btn-ghost btn-sm" id="resetQuizBtn" style="display:none">↺ Reset quiz</button>
+      <button class="btn btn-ghost btn-sm" id="resetQuizBtn" style="display:none">Restart</button>
     </div>
     <div id="quizContainer" style="margin-top:8px;padding:0 0 20px"></div>
   </section>
@@ -287,7 +320,7 @@
   <section class="page scroll-page" id="page-flashcards">
     <div class="page-header">
       <div><div class="page-title">Flashcards</div>
-      <div class="page-sub">Click any card to reveal the answer</div></div>
+      <div class="page-sub">Reveal each answer, then mark how well you remembered it.</div></div>
       <div class="header-controls" id="flashControls" style="display:none">
         <button class="btn btn-ghost btn-sm" id="shuffleFlash">Shuffle</button>
         <button class="btn btn-ghost btn-sm" id="resetFlash">Reset progress</button>
@@ -323,7 +356,7 @@
           <div class="settings-account-avatar" id="accountAvatar"></div>
           <div>
             <div style="font-size:0.875rem;font-weight:500;color:var(--t1)" id="accountEmail"></div>
-            <div style="font-size:0.72rem;color:var(--accent);margin-top:2px">● Synced to cloud</div>
+            <div style="font-size:0.72rem;color:var(--accent);margin-top:2px">Signed in to Firebase</div>
           </div>
           <button class="btn btn-ghost btn-sm" id="signOutBtn" style="margin-left:auto">Sign out</button>
         </div>
@@ -346,33 +379,30 @@
     <div class="settings-section">
       <div class="settings-section-label">AI Provider</div>
       <select id="aiProvider" class="settings-select">
-        <option value="openai">OpenAI GPT-5.4 Nano (recommended)</option>
-        <option value="groq">Groq Llama 3.1 8B (free)</option>
+        <option value="local">Local only</option><option value="openai">OpenAI · GPT-5.4 Nano</option>
+        <option value="groq">Groq · GPT-OSS 20B</option>
       </select>
       <div id="openaiKeyWrap" style="margin-top:10px">
         <div class="settings-input-row">
           <input type="password" id="openaiKeyInput" placeholder="sk-…"/>
-          <a href="https://platform.openai.com" target="_blank" class="settings-link">Get key ↗</a>
+          <a href="https://platform.openai.com/api-keys" target="_blank" class="settings-link">Get key</a>
         </div>
       </div>
       <div id="groqKeyWrap" style="display:none;margin-top:10px">
         <div class="settings-input-row">
           <input type="password" id="apiKeyInput" placeholder="gsk_…"/>
-          <a href="https://console.groq.com" target="_blank" class="settings-link">Get key ↗</a>
+          <a href="https://console.groq.com" target="_blank" class="settings-link">Get key</a>
         </div>
       </div>
     </div>
 
-    <!-- Smart RAG -->
-    <div class="settings-section">
-      <div class="settings-section-label">Smart Knowledge Base</div>
-      <div class="settings-input-row">
-        <input type="password" id="hfKeyInput" placeholder="hf_…"/>
-        <a href="https://huggingface.co/settings/tokens" target="_blank" class="settings-link">Get token ↗</a>
-      </div>
-      <p class="modal-hint" style="margin-top:6px">Hugging Face token — enables semantic search across your notes and chat history</p>
-    </div>
-
+    <section class="settings-section">
+      <div class="settings-section-label">Study search and usage</div>
+      <p class="limitHint">Search runs on this device. Connected replies send your question, recent context and selected excerpts to the chosen provider. Keys last until you close or sign out.</p>
+      <label class="limitHint" style="display:block;margin:12px 0"><input id="includeNotes" type="checkbox"> Allow matching excerpts from other notes when no source is selected</label>
+      <label class="limitHint">OpenAI estimate limit per device, USD/day <input id="dailyMax" type="number" min="0" step="0.01" style="width:80px;padding:8px;border-radius:8px;color:var(--t1);background:var(--bg);border:1px solid var(--line)"></label>
+      <p class="limitHint" id="usageDetail" style="margin-top:10px"></p>
+    </section>
     <!-- Appearance -->
     <div class="settings-section">
       <div class="settings-section-label">Appearance</div>
@@ -386,7 +416,7 @@
     <div class="settings-section">
       <div class="settings-section-label">Sound Effects</div>
       <div class="settings-toggle-row">
-        <span style="font-size:0.875rem;color:var(--t1)">Quiz &amp; flashcard sounds</span>
+        <span style="font-size:0.875rem;color:var(--t1)">Quiz, flashcard and chat sounds</span>
         <button class="theme-toggle" id="soundToggle"><span class="theme-thumb"></span></button>
       </div>
     </div>
@@ -396,7 +426,7 @@
       <div class="settings-section-label">Display Zoom</div>
       <div style="display:flex;align-items:center;justify-content:space-between">
         <p class="modal-hint">Use <strong style="color:var(--t2)">Ctrl + / Ctrl −</strong> to zoom · <strong style="color:var(--t2)">Ctrl 0</strong> to reset</p>
-        <span id="zoomDisplay" style="font-size:0.8rem;color:var(--accent);font-weight:600;background:var(--accent-dim);padding:3px 10px;border-radius:20px;border:1px solid rgba(79,142,247,0.2)">100%</span>
+        <div class="zoomTools"><button aria-label="Zoom out" data-scale="-0.1">−</button><button title="Reset to 100%" aria-label="Reset zoom" data-scale="0"><span id="zoomDisplay" style="font-size:0.8rem;color:var(--accent);font-weight:600;background:var(--accent-dim);padding:3px 10px;border-radius:20px;border:1px solid rgba(79,142,247,0.2)">100%</span></button><button aria-label="Zoom in" data-scale="0.1">+</button></div>
       </div>
     </div>
 

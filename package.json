@@ -1,7 +1,7 @@
 {
-  "name": "ai-study-assistant",
-  "version": "4.6.1",
-  "description": "AI Study Assistant \u2014 AI-powered study tool",
+  "name": "notelume",
+  "version": "4.7.0",
+  "description": "Notelume desktop study workspace",
   "main": "src/main.js",
   "private": true,
   "scripts": {

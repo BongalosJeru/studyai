@@ -8,3 +8,11 @@ if (config) {
     console.warn('Invalid STUDYAI_FIREBASE_CONFIG. Local mode is still available.');
   }
 }
+
+if(process.platform==='win32'){
+ const {ipcRenderer}=require('electron');
+ contextBridge.exposeInMainWorld('notelumeWindow',{
+   watch:fn=>{ipcRenderer.on('nl:frame',(_,full,max)=>fn(full,max));ipcRenderer.send('nl:control','ready')},
+   control:action=>{if(['minimize','maximize','close'].includes(action))ipcRenderer.send('nl:control',action)}
+ });
+}

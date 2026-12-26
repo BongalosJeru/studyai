@@ -28,6 +28,7 @@ app.setPath('userData', dataPath);
 // ── WINDOW ────────────────────────────────────────────────────────────────────
 function createWindow() {
   const win = new BrowserWindow({
+    ...(process.platform==='win32'?{frame:false}:{}),
     width: 1200,
     height: 800,
     minWidth: 900,
@@ -37,15 +38,39 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
-    title: 'StudyAI',
-    icon: path.join(__dirname, '../assets/icon.ico'),
-    backgroundColor: '#06080f',
+    title: 'Notelume',
+    icon: path.join(__dirname, '../assets/notelume.ico'),
+    backgroundColor: '#f6f6fb',
     autoHideMenuBar: true,
     menuBarVisible: false,
   });
 
   win.setMenu(null);
-
+  if(process.platform==='win32'){
+    const {ipcMain}=require('electron');
+    const page=require('url').pathToFileURL(path.join(__dirname,'renderer/index.html')).href;
+    function paint(){
+      if(!win.isDestroyed()&&win.webContents.getURL()===page)
+        win.webContents.send('nl:frame',win.isFullScreen(),win.isMaximized());
+    }
+    function control(event,action){
+      if(win.isDestroyed()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||event.sender.getURL()!==page)return;
+      if(action==='close')win.close();
+      else if(action==='minimize')win.minimize();
+      else if(action==='maximize')win.isMaximized()?win.unmaximize():win.maximize();
+      else if(action==='ready')paint();
+    }
+    ipcMain.on('nl:control',control);
+    win.once('closed',()=>ipcMain.removeListener('nl:control',control));
+    for(const name of ['maximize','unmaximize','enter-full-screen','leave-full-screen','restore'])win.on(name,paint);
+    win.webContents.on('did-finish-load',paint);
+  }
+  win.webContents.on('before-input-event',(e,input)=>{
+    if(input.key==='F11' || (input.key==='Escape'&&win.isFullScreen())){
+      if(input.key==='F11')e.preventDefault();
+      if(input.type==='keyDown'&&!input.isAutoRepeat)win.setFullScreen(!win.isFullScreen());
+    }
+  });
   win.loadFile(path.join(__dirname, 'renderer/index.html'));
 }
 
