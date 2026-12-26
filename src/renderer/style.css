@@ -3616,3 +3616,33 @@ body #page-notes #paper4 #notesInput,body #summaryOutput,body #chatMessages .msg
  .touchLayout #page-notes #penTools,#page-notes #inkTools4{flex-wrap:wrap;gap:3px}
  .touchLayout #page-notes #penTools button.tool8{width:36px}
 }
+
+/* 5.0.1 • writing and sketch controls */
+#mainContent #page-notes.writing.active{padding:16px clamp(12px,1.4vw,26px)}
+#mainContent #page-notes.writing .page-header{margin:0 0 16px;gap:12px;flex-wrap:wrap}
+#mainContent #page-notes.writing .notes-composer{padding:16px clamp(14px,1.5vw,28px) 16px}
+#page-notes.writing #paper4 #notesInput{font-size:18px;line-height:1.68}
+#page-notes.writing .composer-footer{padding-top:14px;gap:14px}
+#page-notes.writing #sketchThumb{margin-top:9px}
+#page-notes #penTools #openPad.tool8{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;padding:0 12px;min-height:36px;background:var(--accent-dim);border:1px solid var(--line);color:var(--accent);font-size:14px;font-weight:600;white-space:nowrap}
+#page-notes #penTools #openPad.tool8:hover{background:var(--accent-soft)}
+#openPad.tool8 svg{width:21px;height:21px}
+#page-notes #penTools{flex-wrap:wrap}
+#inkPad[open]{display:flex;flex-direction:column;height:calc(var(--windowHeight,100dvh) - 32px);padding:14px 18px 18px;max-height:calc(100dvh - 16px)}
+#inkPad>*{flex:none}
+#inkPad #sketchBar9{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin:6px 0 12px}
+#inkPad #sketchBar9 .padTools{margin:0;max-width:100%}
+#inkPad .sheetWrap{flex:1 0 235px;height:auto}
+#inkPad .padHelp{margin:16px 0 10px;gap:10px;flex-wrap:wrap;align-items:center}
+#inkPad .padHelp label{font-weight:600;color:var(--t1)}
+#inkPad #inkCaption{display:block;padding:12px 14px;line-height:1.5;min-height:68px;resize:vertical}
+#inkPad #padInfo{margin:10px 2px 0;font-size:13px;line-height:1.5;color:var(--t2)}
+@media(max-width:850px){
+ #inkPad[open]{padding:8px 10px 16px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px)}
+ #inkPad #sketchBar9 .padTools{width:100%}
+ #inkPad #inkCaption{min-height:84px}
+ #inkPad .padHelp{margin:12px 0 8px}
+ #mainContent #page-notes.writing .page-header{gap:8px;margin-bottom:12px}
+ #page-notes.writing #paper4 #notesInput{font-size:17px}
+}
+@media(max-height:550px){#inkPad .sheetWrap{flex-basis:280px}}

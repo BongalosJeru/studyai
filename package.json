@@ -1,6 +1,6 @@
 {
   "name": "notelume",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Notelume desktop study workspace",
   "main": "src/main.js",
   "private": true,

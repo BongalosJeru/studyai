@@ -2757,7 +2757,7 @@ document.body.insertAdjacentHTML('beforeend',`<dialog id="inkPad" class="paperDi
 <button id="undoInk">Undo</button><button id="redoInk">Redo</button><button id="clearInk">Clear</button><button id="loadImage">Add image</button><input type="file" hidden id="inkImage" accept="image/jpeg,image/png,image/webp"></div>
 <div class="sheetWrap"><canvas width="1200" height="720" id="sketch" aria-label="Drawing area"></canvas></div>
 <div class="padHelp"><label for="inkCaption">Description for study tools</label><button class="btn btn-ghost" id="describeInk">Send drawing to OpenAI</button></div>
-<textarea id="inkCaption" rows="2" placeholder="Explain your diagram here. Summary, Quiz, Flashcards and Chat will use this text."></textarea>
+<textarea id="inkCaption" rows="2" placeholder="Describe the main ideas, labels and connections in your drawing."></textarea>
 <small id="padInfo" role="status">Use drawing to attach, then save the note. Signed-in notes sync with Firebase.</small></dialog>`);
 const pad=by('inkPad'),sketchSurface=by('sketch'),paint=sketchSurface.getContext('2d');
 let strokes=[],undone=[],activeStroke=null,brush='Ballpoint',token3=0;
@@ -2916,7 +2916,7 @@ by('inkImage').onchange=async e=>{
 };
 by('openPad').onclick=by('sketchThumb').onclick=async()=>{
  ++token3;bitmapCache.clear();strokes=ink.slice();undone=[];activeStroke=null;
- by('inkCaption').value=inkCaption;by('padInfo').textContent='Attach with Use drawing, then save the note. Signed-in notes sync with Firebase.';
+ by('inkCaption').value=inkCaption;by('padInfo').textContent='Choose “Use drawing” to attach it, then save your note.';
  by('describeInk').disabled=false;pad.showModal();touch7.clear();switchPan7(false);fit7();redrawInk();
  try{await warmInk(strokes);redrawInk()}catch{by('padInfo').textContent='An image could not be loaded.'}
 };
@@ -3688,3 +3688,8 @@ for(const [name,c] of Object.entries({Violet:'#937cea',Ocean:'#548ee5',Jade:'#35
  const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.style.background=c;b.onclick=()=>{localStorage['nl.accent8']=name;style8()};by('accents8').append(b);
 }
 by('font8').onchange=()=>{localStorage['nl.font8']=by('font8').value;style8()};style8();
+by('openPad').append(document.createTextNode('Sketchbook'));
+const sketchBar9=document.createElement('div');
+sketchBar9.id='sketchBar9';
+by('brushes').before(sketchBar9);
+sketchBar9.append(...pad.querySelectorAll('.padTools'));
