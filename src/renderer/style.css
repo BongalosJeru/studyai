@@ -3510,3 +3510,18 @@ body.touchLayout.keyboardOpen #mainContent{padding-bottom:4px}
  .studio.working .tool-card{min-height:195px!important;align-content:center}
 }
 #mainContent .studio.working .page-header+div{margin-top:0!important}
+#tabRow6,#tabScroll6{display:flex;align-items:center;gap:5px;min-width:0}
+#tabRow6{flex:none;margin:4px 0 14px;border-bottom:1px solid var(--line);padding:0 0 0 1px}
+#tabScroll6{position:relative;overflow-x:auto;scrollbar-width:thin}
+#tabRow6 button{cursor:pointer;font:inherit;font-size:13px;font-weight:550;flex:none;color:var(--t2);border:1px solid transparent;background:transparent;border-radius:9px 9px 0 0;padding:0 14px;max-width:176px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:38px}
+#tabRow6 button:hover{background:var(--soft)}
+#tabRow6 button[aria-pressed=true]{background:var(--accent-dim);border-color:var(--line);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+#tabRow6 #plus6{font-size:20px}
+#tabRow6 #options6{margin-left:auto}
+#manage6{width:min(370px,92vw)}
+#manage6 label{display:grid;gap:6px;margin-top:16px}
+#manage6 :is(input,select){width:100%;background:var(--soft);border:1px solid var(--line);border-radius:9px;color:inherit;padding:10px}
+#manage6 option{background:#262535;color:white}
+#manage6 #remove6{color:#ed808e}
+#manage6 #remove6:disabled{opacity:.45}
+.touchLayout #tabRow6 button{height:44px;padding:0 11px;max-width:134px}

@@ -557,10 +557,8 @@ window.loadNote = (i) => {
   by("saveNotes").textContent="Update note";
   const note = getNotes()[i];
   document.getElementById('noteTitleInput').value = note.title;
-  const ed=by('notesInput');ed.value=note.bodyText??note.content;
-  if(note.rich)ed.innerHTML=cleanMarkup(note.rich);
-  bodyBase=tidyMarkup(ed);setInk(note);
-  updateCharCount();
+  pages6=pagesFor6(note);changed6=false;
+  display6(pages6[note.activeTab]?note.activeTab:0);
 };
 
 window.deleteNote = async (i) => {
@@ -582,13 +580,11 @@ window.deleteNote = async (i) => {
 };
 
 document.getElementById('saveNotes').onclick = async () => {
-  const bodyText=notePlain(by('notesInput')),rich=tidyMarkup(by('notesInput'));
-  let content=[bodyText.trim(),inkCaption].filter(Boolean).join('\n\n');
-  if(!content&&(ink.length||scribbles.length))content='Drawing without a text description.';
+  snapshot6();const content=collect6(pages6);
   if (!content) { showToast('Write something before saving'); return; }
   const rawTitle = document.getElementById('noteTitleInput').value.trim();
   const title    = rawTitle || `Note · ${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
-  const note     = { id: Date.now().toString(36), title, content, bodyText,rich,annotations:JSON.stringify(scribbles),drawing:JSON.stringify(ink),caption:inkCaption,date: Date.now() };
+  const note     = { id: Date.now().toString(36), title, content, pages:pages6,activeTab:active6,date: Date.now() };
   if(new Blob([JSON.stringify(note)]).size>920000)return showToast('Note too large to sync. Export it or split it into smaller notes.');
   const notes    = getNotes();
   const pos=editing ? notes.findIndex(n=>n.id===editing) : -1;
@@ -1528,7 +1524,7 @@ else window.addEventListener('firebase-ready',initFirebase,{once:true});
 const by=id=>document.getElementById(id);
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let editing=null,editorBase=null;
-function endEdit(){setInk();bodyBase='';editorBase=null;editing=null;by('saveNotes').textContent='Save note'}
+function endEdit(){pages6=[{name:'Tab 1'}];active6=0;changed6=false;tabs6();setInk();bodyBase='';editorBase=null;editing=null;by('saveNotes').textContent='Save note'}
 function onlineMode(){
   return !!sessionKeys[providerNow()];
 }
@@ -2197,7 +2193,7 @@ function displayName(note){
 }
 function dirtyEditor(){
  const t=by('noteTitleInput').value,c=by('notesInput').value;
- return (inkBase&&inkState()!==inkBase)||(editorBase?t!==editorBase.title||tidyMarkup(by('notesInput'))!==bodyBase:!!(t||c||ink.length||inkCaption));
+ return changed6||(inkBase&&inkState()!==inkBase)||(editorBase?t!==editorBase.title||tidyMarkup(by('notesInput'))!==bodyBase:!!(t||c||ink.length||inkCaption));
 }
 document.body.insertAdjacentHTML('beforeend','<dialog id="draftDialog" aria-labelledby="draftHeading" aria-describedby="draftWarning"><div class="penBadge">'+glyph('pen')+'</div><h2 id="draftHeading">Discard unsaved changes?</h2><p id="draftWarning">Your latest edits will be lost. The saved version will stay in your notebook.</p><form method="dialog"><button class="btn btn-ghost" value="stay" autofocus>Keep editing</button><button class="btn danger" value="discard">Discard changes</button></form></dialog>');
 function discardDialog(){
@@ -2836,7 +2832,7 @@ function docNote(title,content,art){
 by('clearNotes').insertAdjacentHTML('beforebegin','<div id="exportNote"><button>PDF</button><button>DOCX</button></div>');
 by('exportNote').onclick=async e=>{
  if(!e.target.matches('button'))return;
- const title=by('noteTitleInput').value.trim()||'Notebook',content=[editor3.value.trim(),inkCaption].filter(Boolean).join('\n\n');
+ const title=(by('noteTitleInput').value.trim()||'Notebook')+(pages6.length>1?' - '+pages6[active6].name:''),content=[editor3.value.trim(),inkCaption].filter(Boolean).join('\n\n');
  if(!content&&!ink.length)return showToast('Open a note or add content to export');
  let art;
  try{
@@ -3065,7 +3061,7 @@ document.body.insertAdjacentHTML('beforeend',`<dialog id="sendNoteDialog" class=
 <div class="dHead"><strong>Add to note</strong><button id="cancelAdd">Cancel</button></div>
 <label>Destination<select id="destination4"></select></label>
 <label id="newName4">New note title<input maxlength="160" id="replyName"></label>
-<p id="draft4"></p><button id="commit4" class="btn btn-primary">Save</button></dialog>`);
+<label id="tabDestLabel">Page<select id="tabDest"></select></label><p id="draft4"></p><button id="commit4" class="btn btn-primary">Save</button></dialog>`);
 function addToNotebook(msg){
  const list=by('destination4'),d=by('sendNoteDialog'),save=by('commit4'),hint=by('draft4'),owner=currentUser?.uid;
  list.replaceChildren(new Option('Create a new note',''));
@@ -3074,8 +3070,11 @@ function addToNotebook(msg){
  const dirty=dirtyEditor();
  list.onchange=()=>{
   by('newName4').hidden=!!list.value;
-  hint.textContent=(dirty?'Your open draft will be saved first. ':'')+(list.value?'Append below the existing text.':'Save as a separate note.');
-  save.textContent=dirty?'Save draft and continue':list.value?'Append reply':'Create note';
+  by('tabDestLabel').hidden=!list.value;
+  const opts=by('tabDest');opts.replaceChildren(new Option('Add a new tab','new'));
+  if(list.value)(editing===list.value?pages6:pagesFor6(getNotes().find(n=>n.id===list.value))).forEach((p,i)=>opts.add(new Option('Append to '+p.name,i)));
+  hint.textContent=(dirty?'Your open draft will be saved first. ':'')+(list.value?'Choose a new tab or append to a page.':'Save as a separate note.');
+  save.textContent=dirty?'Save draft and continue':list.value?'Save to note':'Create note';
  };
  list.onchange();by('cancelAdd').onclick=()=>d.close();d.showModal();
  save.onclick=async()=>{
@@ -3088,10 +3087,16 @@ function addToNotebook(msg){
    const notes=getNotes(),index=notes.findIndex(x=>x.id===dest);
    if(dest&&index<0){hint.textContent='That note is no longer available.';return}
    const note=dest?{...notes[index]}:{title:by('replyName').value.trim(),id:crypto.randomUUID(),caption:'',drawing:'[]'};
-   const old=note.rich||esc(note.bodyText??note.content??'');
+   const pages=dest?pagesFor6(note):[];
+   const which=by('tabDest').value;
+   if(which==="new"){const base=msg.briefHTML?"Summary":dest?"Chat reply":"Tab 1";let name=base,k=2;while(pages.some(p=>p.name===name))name=base+" "+k++;pages.push({name})}
+   const i=which==='new'?pages.length-1:Number(which),page=pages[i];
+   const old=page.rich||esc(page.bodyText||'');
    const el=document.createElement('div');
    el.innerHTML=cleanMarkup(old+(old?'<div><br></div>':'')+(msg.briefHTML||renderMarkdown(msg.content)));
-   note.rich=tidyMarkup(el);note.bodyText=notePlain(el);note.content=[note.bodyText.trim(),note.caption].filter(Boolean).join('\n\n');note.date=Date.now();
+   page.rich=tidyMarkup(el);page.bodyText=notePlain(el);
+   for(const key of ['rich','bodyText','caption','annotations','drawing'])delete note[key];
+   Object.assign(note,{pages,activeTab:i,content:collect6(pages),date:Date.now()});
    if(new Blob([JSON.stringify(note)]).size>920000){hint.textContent='This note is too large. Choose a new note.';return}
    if(dest)notes.splice(index,1);notes.unshift(note);saveNotesToStorage(notes);
    d.close();by('findNotes').value=by('quickFind').value='';invalidateNote(note.id);passageIndex.delete(note.id);answerMemory.clear();
@@ -3233,12 +3238,12 @@ function focusLabel(active){
 focusLabel(false);
 const output5=by('exportNote');
 by('saveNotes').insertAdjacentHTML('beforebegin','<button id="export5" class="btn btn-ghost btn-sm">Export</button>');
-document.body.insertAdjacentHTML('beforeend','<dialog class="paperDialog" id="saveFormat"><div class="dHead"><strong>Export notebook</strong><button>Cancel</button></div><p>Includes text and the Sketch attachment. Freehand annotations and rich formatting stay in Notelume.</p></dialog>');
+document.body.insertAdjacentHTML('beforeend','<dialog class="paperDialog" id="saveFormat"><div class="dHead"><strong>Export current tab</strong><button>Cancel</button></div><p>Includes this tab’s text and Sketch attachment. Freehand annotations and rich formatting stay in Notelume.</p></dialog>');
 by('saveFormat').querySelector('button').onclick=()=>by('saveFormat').close();
 by('saveFormat').append(output5);by('export5').onclick=()=>by('saveFormat').showModal();
 output5.addEventListener('click',e=>{if(e.target.matches('button'))by('saveFormat').close()});
 by('paper4').insertAdjacentHTML('beforebegin','<nav id="noteSections" aria-label="Note sections"></nav>');
-tools4.querySelector('[data-cmd=table]').insertAdjacentHTML('beforebegin','<button data-cmd="section" title="Turn the current paragraph into a section heading">Section</button>');
+tools4.querySelector('[data-cmd=table]').insertAdjacentHTML('beforebegin','<button data-cmd="section" title="Turn the current paragraph into a section heading">Heading</button>');
 tools4.addEventListener('click',e=>{
  if(e.target.dataset.cmd!=='section')return;
  e.stopImmediatePropagation();setDraw4(false);editor3.focus();
@@ -3259,9 +3264,76 @@ function indexTitles(root,bar){
   bar.append(b);
  }
 }
-let titleFrame5;
-new MutationObserver(()=>{cancelAnimationFrame(titleFrame5);titleFrame5=requestAnimationFrame(()=>indexTitles(editor3,by('noteSections')))}).observe(editor3,{childList:true,subtree:true,characterData:true});
-indexTitles(editor3,by('noteSections'));
+let pages6=[{name:'Tab 1'}],active6=0,changed6=false;
+const strip6=by('noteSections');
+strip6.insertAdjacentHTML('beforebegin','<div id="tabRow6"><div id="tabScroll6" role="group" aria-label="Notebook pages"></div><button id="plus6" aria-label="Add tab" title="Add tab">+</button><button id="options6" aria-label="Tab options" title="Rename, move or delete this tab">•••</button></div>');
+strip6.remove();
+document.body.insertAdjacentHTML('beforeend',`<dialog id="manage6" class="paperDialog" aria-label="Tab options"><form method="dialog">
+<div class="dHead"><strong>Tab options</strong><button type="button" id="cancel6">Cancel</button></div>
+<label>Tab name<input id="name6" maxlength="64" required autocomplete="off"></label>
+<label>Position<select id="place6"></select></label>
+<p id="warn6">Each tab keeps its own text, ink and sketch.</p>
+<div class="dHead"><button type="button" id="remove6">Delete tab</button><button class="btn btn-primary" id="done6">Done</button></div></form></dialog>`);
+function pagesFor6(n){
+ return n.pages?.length?n.pages:[{name:'Tab 1',bodyText:n.bodyText??n.content??'',rich:n.rich||'',drawing:n.drawing||'[]',annotations:n.annotations||'[]',caption:n.caption||''}];
+}
+function collect6(pages){
+ return pages.map(p=>{
+  const text=[p.bodyText?.trim(),p.caption].filter(Boolean).join('\n\n')||([p.annotations,p.drawing].some(v=>v&&v!=='[]')?'Drawing without a text description.':'');
+  return text&&pages.length>1?p.name+'\n'+text:text;
+ }).filter(Boolean).join('\n\n');
+}
+function snapshot6(){
+ const p=pages6[active6];
+ if(tidyMarkup(editor3)!==bodyBase||inkState()!==inkBase)changed6=true;
+ Object.assign(p,{rich:tidyMarkup(editor3),bodyText:notePlain(editor3),drawing:JSON.stringify(ink),annotations:JSON.stringify(scribbles),caption:inkCaption});
+}
+function tabs6(){
+ const bar=by('tabScroll6');bar.replaceChildren();
+ pages6.forEach((p,i)=>{
+  const b=document.createElement('button');b.textContent=b.title=p.name;
+  b.setAttribute('aria-pressed',String(i===active6));
+  b.onclick=()=>{if(active6!==i){snapshot6();display6(i)}};
+  b.ondblclick=()=>by('options6').click();bar.append(b);
+ });
+ const b=bar.children[active6];
+ if(b.offsetLeft<bar.scrollLeft||b.offsetLeft+b.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollLeft=b.offsetLeft-10;
+}
+function display6(i){
+ active6=i;const p=pages6[i];setInk(p);
+ editor3.value=p.bodyText||'';
+ if(p.rich)editor3.innerHTML=cleanMarkup(p.rich);
+ bodyBase=tidyMarkup(editor3);tabs6();updateCharCount();queue4();
+}
+by('plus6').onclick=()=>{
+ snapshot6();let n=pages6.length+1;
+ while(pages6.some(p=>p.name==='Tab '+n))n++;
+ pages6.push({name:'Tab '+n});changed6=true;display6(pages6.length-1);editor3.focus();
+};
+const dialog6=by('manage6'),name6=by('name6'),place6=by('place6'),remove6=by('remove6');
+by('options6').onclick=()=>{
+ name6.value=pages6[active6].name;place6.replaceChildren(...pages6.map((p,i)=>new Option(i+1,i)));
+ place6.value=String(active6);remove6.disabled=pages6.length===1;remove6.textContent='Delete tab';
+ by('warn6').textContent='Each tab keeps its own text, ink and sketch.';
+ dialog6.showModal();name6.select();
+};
+by('cancel6').onclick=()=>dialog6.close();
+dialog6.querySelector('form').onsubmit=e=>{
+ e.preventDefault();if(!name6.value.trim())return name6.focus();
+ const i=Number(place6.value);
+ if(i!==active6||name6.value.trim()!==pages6[active6].name){
+  snapshot6();const [p]=pages6.splice(active6,1);p.name=name6.value.trim();pages6.splice(i,0,p);active6=i;changed6=true;tabs6();draftState();
+ }
+ dialog6.close();
+};
+remove6.onclick=()=>{
+ if(pages6.length<2)return;
+ if(remove6.textContent==='Delete tab'){
+  by('warn6').textContent='Delete “'+pages6[active6].name+'” and all its text, ink and sketch?';remove6.textContent='Confirm deletion';return;
+ }
+ pages6.splice(active6,1);changed6=true;dialog6.close();display6(Math.min(active6,pages6.length-1));
+};
+tabs6();
 function finishBrief(note){
  const out=by('summaryOutput'),foot=by('summaryBadge'),title=displayName(note),toc=by('summaryTOC');
  if(out.querySelector('.paperTitle')){
