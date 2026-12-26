@@ -82,7 +82,7 @@ async function initFirebase() {
     fb.onAuthStateChanged(auth, (user) => {
       if(guestMode && user)return;
       if(!user&&currentUser){sessionKeys.openai=sessionKeys.groq='';by('authScreen').style.display='flex';by('mainContent').style.display=by('mainApp').style.display='none';by('settingsModal').classList.add('hidden')}
-      currentUser = user;
+      disconnect7();currentUser = user;
       updateAccountUI();
       if (user) {
         // Auto login if already authenticated
@@ -90,7 +90,7 @@ async function initFirebase() {
         if (authScreen && authScreen.style.display !== 'none') {
           showApp();
         }
-        syncFromCloud();
+        startLive7();
       }
     });
   } catch (e) { window.cloudFailed=true; } finally {window.dispatchEvent(new Event('cloud-state'))}
@@ -157,43 +157,111 @@ function retryRemovals(){
  for(const [id,pending] of removals(uid))if(pending)void eraseChat(uid,id);
 }
 window.addEventListener('online',retryRemovals);
-async function syncFromCloud() {
-  if (!db || !currentUser) return;
-  try {
-    const fb = window.__firebase;
-    const uid=currentUser.uid;
-    // Sync notes
-    const notesSnap = await fb.getDocs(fb.collection(db, 'users', currentUser.uid, 'notes'));
-    if(currentUser?.uid!==uid)return;
-    if (!notesSnap.empty) {
-      const cloudNotes = notesSnap.docs.map(d => d.data());
-      const merged=new Map(getNotes().map(n=>[n.id||n.title,n]));
-      for(const n of cloudNotes){
-        const key=n.id||n.title, old=merged.get(key);
-        if(!old || n.date>old.date)merged.set(key,n);
-      }
-      saveNotesToStorage([...merged.values()].sort((a,b)=>b.date-a.date));
-      renderNotesList(); refreshSelects();
-    }
-    retryRemovals();
-    const [chatSnap,removedSnap]=await Promise.all(['sessions','removedSessions'].map(k=>fb.getDocs(fb.collection(db,'users',uid,k))));
-    if(currentUser?.uid!==uid)return;
-    const removed=removals(uid);
-    for(const record of removedSnap.docs)if(!removed.has(record.id))removed.set(record.id,false);
-    localStorage.setItem(removedKey(uid),JSON.stringify([...removed]));
-    const keep=chatSessions[activeChatIdx];
-    const sessions=new Map(chatSessions.filter(s=>!removed.has(chatId(s))).map(s=>[s.id||s.title,s]));
-    for(const snap of chatSnap.docs){
-      const item=snap.data(),key=item.id||item.title,old=sessions.get(key);
-      if(removed.has(snap.id)||!Array.isArray(item.messages))continue;
-      if(!old||(item.updatedAt||0)>(old.updatedAt||0)||(!item.updatedAt&&!old.updatedAt&&old.messages.length<item.messages.length))sessions.set(key,{...item,cloudId:snap.id});
-      else old.cloudId=snap.id;
-    }
-    chatSessions=[...sessions.values()];
-    activeChatIdx=Math.max(0,chatSessions.findIndex(s=>s===keep||keep?.id&&s.id===keep.id));
-    saveSessions();renderChatTabs();renderMessages();updateDesk(getNotes());
-    showToast([...removed.values()].some(Boolean)?'Chat deletion pending · sync again when online':'Synced from cloud');
-  } catch (e) { showToast('Sync unavailable. Check your connection and Firestore permissions.'); }
+let watchers7=[],pendingChat7=new Map();
+const mine7=uid=>uid&&currentUser?.uid===uid&&localStorage.activeUser===uid;
+function disconnect7(){for(const off of watchers7)off();watchers7=[];pendingChat7=new Map()}
+function applyNotes7(snap){
+ const all=new Map(getNotes().map(n=>[n.id,n])),changed=[];
+ for(const doc of snap.docs){
+  const n=doc.data(),old=all.get(doc.id);
+  if(n.deleted){if(!old)continue;all.delete(doc.id)}
+  else if(n.id===doc.id&&typeof n.content==='string'&&(!old||n.date>old.date))all.set(doc.id,n);
+  else continue;
+  changed.push(doc.id);
+ }
+ if(!changed.length)return;
+ const notes=[...all.values()].sort((a,b)=>b.date-a.date);
+ saveNotesToStorage(notes);
+ for(const id of changed){passageIndex.delete(id);invalidateNote(id)}
+ answerMemory.clear();
+ if(changed.includes(editing)){
+  const i=notes.findIndex(n=>n.id===editing);
+  if(dirtyEditor()||pad.open||dialog6.open||paintMode4){
+   editing=null;editorBase=null;changed6=true;by('noteTitleInput').value+=' (local copy)';
+   draftState();showToast('Notebook changed elsewhere. Save your draft as a separate copy.');
+  }else if(i<0)resetEditor();else window.loadNote(i);
+ }
+ renderNotesList();refreshSelects();syncPickers();
+}
+function applyChats7(uid,kind,snap){
+ if(by('sendChat').disabled){pendingChat7.set(kind,snap);return}
+ const removed=removals(uid);
+ if(kind==='removedSessions'){
+  for(const record of snap.docs)if(!removed.has(record.id))removed.set(record.id,false);
+  localStorage.setItem(removedKey(uid),JSON.stringify([...removed]));
+ }
+ const keep=chatSessions[activeChatIdx],sessions=new Map(chatSessions.filter(s=>!removed.has(chatId(s))).map(s=>[s.id||s.title,s]));
+ if(kind==='sessions')for(const doc of snap.docs){
+  const item=doc.data(),key=item.id||item.title,old=sessions.get(key);
+  if(removed.has(doc.id)||!Array.isArray(item.messages))continue;
+  if(!old||(item.updatedAt||0)>(old.updatedAt||0)||(!item.updatedAt&&!old.updatedAt&&old.messages.length<item.messages.length))sessions.set(key,{...item,cloudId:doc.id});
+  else old.cloudId=doc.id;
+ }
+ const next=[...sessions.values()];
+ if(next.length===chatSessions.length&&next.every((s,i)=>s===chatSessions[i]))return;
+ chatSessions=next;activeChatIdx=Math.max(0,next.findIndex(s=>s===keep||keep?.id&&s.id===keep.id));
+ saveSessions();renderChatTabs();if(chatSessions[activeChatIdx]!==keep)renderMessages();updateDesk(getNotes());
+}
+function publish7(id,value){
+ if(!mine7(currentUser?.uid))return;
+ void syncToCloud('workspace',id,{...value,stamp:Date.now()});
+}
+function reminderId7(x){return x.id||('old-'+x.at+'-'+hashContent(x.text))}
+function applySpace7(uid,snap){
+ let refresh=false;
+ for(const doc of snap.docs){
+  const d=doc.data();
+  if(doc.id==='portrait'&&typeof d.value==='string'){
+   if(d.value)localStorage.setItem(avatarKey(),d.value);else localStorage.removeItem(avatarKey());refreshPhotos();
+  }else if(doc.id.startsWith('due-')){
+   const id=doc.id.slice(4),pos=dueItems.findIndex(x=>reminderId7(x)===id);
+   if(d.deleted&&pos>=0){dueItems.splice(pos,1);refresh=true}
+   if(!d.deleted&&pos<0&&Number.isFinite(d.at)&&typeof d.text==='string'){dueItems.push({id,at:d.at,text:d.text});refresh=true}
+  }else if(doc.id.startsWith('practice-')&&typeof d.key==='string'&&d.key.startsWith('nl.practice.'+uid+'.')&&d.state?.cards){
+   localStorage.setItem(d.key,JSON.stringify(d.state));refresh=true;
+  }
+ }
+ if(refresh){saveDue();showDue();checkDue();drawToday()}
+}
+const kinds7=['notes','removedSessions','sessions','workspace'];
+function receive7(uid,kind,snap){
+ if(!mine7(uid))return;
+ if(kind==='notes')applyNotes7(snap);
+ else if(kind==='workspace')applySpace7(uid,snap);
+ else applyChats7(uid,kind,snap);
+}
+function startLive7(){
+ disconnect7();const uid=currentUser?.uid,fb=window.__firebase;if(!mine7(uid)||!db)return;
+ retryRemovals();
+ if(!fb.onSnapshot)return void syncFromCloud();
+ for(const kind of kinds7){
+  const issue=()=>{if(mine7(uid)){by('storage').textContent='Sync limited · '+kind;showToast('Live sync unavailable for '+kind+'. Check Firebase access.')}};
+  watchers7.push(fb.onSnapshot(fb.collection(db,'users',uid,kind),snap=>{
+   try{receive7(uid,kind,snap)}catch(err){console.warn(err);issue()}
+  },issue));
+ }
+}
+async function syncFromCloud(){
+ const uid=currentUser?.uid,fb=window.__firebase;if(!db||!mine7(uid))return;
+ retryRemovals();
+ const results=await Promise.allSettled(kinds7.map(async kind=>{
+  const snap=await (fb.getDocsFromServer||fb.getDocs)(fb.collection(db,'users',uid,kind));
+  receive7(uid,kind,snap);
+  if(kind==='workspace'&&mine7(uid)){
+   const existing=new Set(snap.docs.map(x=>x.id)),photo=localStorage.getItem(avatarKey());
+   const missing=[];
+   if(photo&&!existing.has('portrait'))missing.push(['portrait',{value:photo}]);
+   for(const item of dueItems){
+    const id='due-'+reminderId7(item);
+    if(!existing.has(id))missing.push([id,{text:item.text,at:item.at}]);
+   }
+   await Promise.all(missing.map(([id,data])=>fb.setDoc(fb.doc(db,'users',uid,kind,id),{...data,stamp:Date.now()})));
+  }
+ }));
+ if(!mine7(uid))return;
+ const failed=kinds7.filter((_,i)=>results[i].status==='rejected');
+ showToast(failed.length?'Could not refresh '+failed.join(', ')+'. Check connection and Firebase permissions.':'Account refreshed');
+
 }
 
 // ── THEME ─────────────────────────────────────────────────────────────────────
@@ -392,7 +460,7 @@ function recordProgress(kind,correct,total,card){
    const step=correct?Math.min(5,(old?.step||0)+1):0;
    state.cards[key]={step,due:Date.now()+[0,1,3,7,14,30][step]*86400000};
  }else state.missed=total-correct;
- try{localStorage.setItem(reviewKey(note),JSON.stringify(state))}catch{showToast('Could not save review progress.')}
+ try{localStorage.setItem(reviewKey(note),JSON.stringify(state));publish7('practice-'+note.id+'-'+hashContent(note.content),{key:reviewKey(note),state})}catch{showToast('Could not save review progress.')}
 }
 function reviewToday(notes){
  const pane=by('reviewList');pane.replaceChildren();
@@ -576,7 +644,7 @@ window.deleteNote = async (i) => {
   showToast('Note deleted');
   by('findNotes').focus({preventScroll:true});
   passageIndex.delete(note.id);answerMemory.clear();
-  if (note.id) await deleteFromCloud('notes', note.id);
+  if (note.id) await syncToCloud('notes',note.id,{deleted:true,date:Date.now()});
 };
 
 document.getElementById('saveNotes').onclick = async () => {
@@ -1102,7 +1170,7 @@ async function sendMessage(retry=false){
   const locked=['sendChat','newChatBtn','refreshSyncBtn','signOutBtn','goToSignIn'];
   locked.forEach(k=>by(k).disabled=true);by('chatTabs').inert=true;closePop();
   try{await deliverMessage(retry===true)}finally{
-    locked.forEach(k=>by(k).disabled=false);by('chatTabs').inert=false;
+    locked.forEach(k=>by(k).disabled=false);by('chatTabs').inert=false;for(const [kind,snap] of pendingChat7)receive7(currentUser?.uid,kind,snap);pendingChat7.clear()
   }
 }
 // A selected source is an explicit request for evidence, even for generic questions.
@@ -1326,7 +1394,7 @@ document.getElementById('authSubmit').onclick = async () => {
 
 document.getElementById('authSkip').onclick = () => {
   guestMode=true;
-  currentUser = null;
+  disconnect7();currentUser = null;
   showApp();
 };
 
@@ -1335,7 +1403,7 @@ document.getElementById('signOutBtn').onclick = async () => {
   if(dirtyEditor()&&!await discardDialog())return;
   if (auth) await window.__firebase.signOut(auth);
   clearLogin();by('authEmail').value='';
-  currentUser = null;
+  disconnect7();currentUser = null;
   updateAccountUI();
   document.getElementById('settingsModal').classList.add('hidden');
   // Show auth screen again without restarting
@@ -2526,7 +2594,7 @@ profile.innerHTML=`<div class="studentTop"><strong>Account</strong><button id="a
 <section><h3>Focus timer</h3><div id="timerSlot"></div></section>
 <section><div class="studentTop"><h3>Reminders</h3><button id="addReminder" aria-label="Add reminder" aria-expanded="false">+</button></div>
 <form hidden id="reminderForm"><input aria-label="Reminder" maxlength="110" placeholder="What’s due?" required><input aria-label="Due date and time" type="datetime-local" required><button class="btn btn-primary">Save reminder</button></form>
-<div id="reminderList"></div><small>On this device · Alerts while open</small></section>`;
+<div id="reminderList"></div><small>Alerts while open · Sync available when signed in</small></section>`;
 document.body.append(sheet,profile);
 one('.rail').insertAdjacentHTML('beforeend','<button id="profileOpen" aria-label="Account, timer and reminders" aria-haspopup="dialog"></button>');
 by('studentInfo').append(by('sidebarUser'),by('storage'));
@@ -2568,7 +2636,7 @@ function showDue(){
   date.textContent=new Date(item.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   if(item.at<=now){date.className='due';date.textContent='Due · '+date.textContent}
   done.textContent='✓';done.setAttribute('aria-label','Complete '+item.text);done.title='Mark complete';
-  done.onclick=()=>{dueItems=dueItems.filter(x=>x!==item);saveDue();showDue()};
+  done.onclick=()=>{publish7('due-'+reminderId7(item),{deleted:true});dueItems=dueItems.filter(x=>x!==item);saveDue();showDue()};
   label.append(date);row.append(done,label);box.append(row);
  });
  by('profileOpen').classList.toggle('hasDue',dueItems.some(x=>x.at<=now));
@@ -2594,7 +2662,7 @@ formR.onsubmit=e=>{
  e.preventDefault();const at=new Date(whenR.value).getTime();
  if(!whatR.value.trim()){by('reminderStatus').textContent='Enter a task first.';whatR.focus();return}
  if(!Number.isFinite(at)){by('reminderStatus').textContent='Choose a date and time.';whenR.focus();return}
- dueItems.push({text:whatR.value.trim(),at});saveDue();showDue();formR.reset();whenR.value='';by('addReminder').click();checkDue();
+ const task={id:crypto.randomUUID(),text:whatR.value.trim(),at};dueItems.push(task);publish7('due-'+task.id,task);saveDue();showDue();formR.reset();whenR.value='';by('addReminder').click();checkDue();
 };
 function checkDue(){
  if(by('authScreen').style.display!=='none')return;
@@ -2734,20 +2802,73 @@ function point3(e){
  const r=sketchSurface.getBoundingClientRect();
  return [Math.round((e.clientX-r.x)*1200/r.width),Math.round((e.clientY-r.y)*720/r.height)];
 }
-sketchSurface.onpointerdown=e=>{
- if(!e.isPrimary||e.button!==0)return;
- sketchSurface.setPointerCapture(e.pointerId);
- activeStroke={type:brush,p:point3(e),size:+by('inkWidth').value,color:by('inkColor').value};redrawInk();
+const view7=one('.sheetWrap'),touch7=new Map();
+view7.insertAdjacentHTML('beforebegin',`<div class="padTools" id="viewTools7"><button id="pan7" aria-pressed="false" title="Drag the page">Pan</button><button id="less7" aria-label="Zoom out">−</button><output id="level7">100%</output><button id="more7" aria-label="Zoom in">+</button><button id="fit7">Fit</button><button id="grid7" aria-pressed="false">Grid</button><button id="rulers7" aria-pressed="false">Rulers</button></div>`);
+const guide7=document.createElement('canvas');view7.append(guide7);
+let zoom7=1,x7=0,y7=0,pan7=false,grid7=false,rulers7=false,drag7=false;
+function layout7(){
+ const w=view7.clientWidth,h=view7.clientHeight;if(!w||!h)return;
+ const s=Math.min(w/1200,h/720)*zoom7,W=s*1200,H=s*720;
+ const bound=(a,b)=>Math.min(Math.max(0,b),Math.max(Math.min(0,b),a));
+ x7=W<w?(w-W)/2:bound(x7,w-W);y7=H<h?(h-H)/2:bound(y7,h-H);
+ Object.assign(sketchSurface.style,{width:W+'px',height:H+'px',left:x7+'px',top:y7+'px'});
+ by('level7').textContent=Math.round(zoom7*100)+'%';
+ guide7.width=2*w;guide7.height=2*h;const c=guide7.getContext('2d');c.scale(2,2);
+ c.strokeStyle='#c3c4d4';c.strokeRect(x7+.5,y7+.5,W-1,H-1);
+ if(grid7){
+  c.strokeStyle='rgba(85,96,170,.21)';c.beginPath();
+  for(let i=0;i<=1200;i+=20){const X=x7+i*s,Y=y7+i*s;c.moveTo(X,y7);c.lineTo(X,y7+H);if(i<=720){c.moveTo(x7,Y);c.lineTo(x7+W,Y)}}
+  c.stroke();
+ }
+ if(rulers7){
+  c.fillStyle='#ededfa';c.fillRect(0,0,w,19);c.fillRect(0,0,19,h);c.fillStyle='#383557';c.font='10px sans-serif';
+  for(let j=0;j<2;j++){
+   c.save();if(j){c.translate(19,0);c.rotate(Math.PI/2)}
+   for(let i=0;i<=(j?720:1200);i+=10){const v=(j?y7:x7)+i*s;if(v<19)continue;
+    const label=i%(s<.38?200:100)===0;
+    c.fillRect(v,j?0:label?10:15,1,label?9:4);if(label)c.fillText(i,v+3,12);
+   }c.restore();
+  }
+ }
+}
+function scale7(k,a=view7.clientWidth/2,b=view7.clientHeight/2,dx=0,dy=0){
+ const z=Math.max(1,Math.min(8,zoom7*k));x7=a-(a-x7)*z/zoom7+dx;y7=b-(b-y7)*z/zoom7+dy;zoom7=z;layout7();
+}
+function fit7(){zoom7=1;x7=y7=0;layout7()}
+by('fit7').onclick=fit7;by('more7').onclick=()=>scale7(1.25);by('less7').onclick=()=>scale7(.8);
+function switchPan7(v){pan7=v;view7.classList.toggle('panning',v);by('pan7').setAttribute('aria-pressed',v)}
+by('pan7').onclick=()=>switchPan7(!pan7);
+by('brushes').addEventListener('click',()=>switchPan7(false));
+by('grid7').onclick=e=>{grid7=!grid7;e.target.setAttribute('aria-pressed',grid7);layout7()};
+by('rulers7').onclick=e=>{rulers7=!rulers7;e.target.setAttribute('aria-pressed',rulers7);layout7()};
+new ResizeObserver(()=>layout7()).observe(view7);
+function local7(e){const r=view7.getBoundingClientRect();return [(e.clientX-r.x)*view7.clientWidth/r.width,(e.clientY-r.y)*view7.clientHeight/r.height]}
+view7.onwheel=e=>{e.preventDefault();scale7(Math.exp(-e.deltaY*.002),...local7(e))};
+function gesture7(){
+ const [a,b=a]=touch7.values();return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))];
+}
+view7.onpointerdown=e=>{
+ if(e.button>1||touch7.size>=2)return;
+ e.preventDefault();view7.setPointerCapture(e.pointerId);touch7.set(e.pointerId,local7(e));
+ if(touch7.size>1||pan7||e.button===1||e.target!==sketchSurface){activeStroke=null;drag7=true;redrawInk();return}
+ drag7=false;activeStroke={type:brush,p:point3(e),size:+by('inkWidth').value,color:by('inkColor').value};redrawInk();
 };
-sketchSurface.onpointermove=e=>{
- if(!activeStroke||!e.isPrimary)return;
- const a=activeStroke.p,[x,y]=point3(e);
- if(Math.hypot(a.at(-2)-x,a.at(-1)-y)<1.6)return;
- if(['Line','Arrow','Rectangle','Ellipse'].includes(brush))a.length=2;
- a.push(x,y);redrawInk();
+view7.onpointermove=e=>{
+ if(!touch7.has(e.pointerId))return;
+ const [a,b,d]=gesture7();touch7.set(e.pointerId,local7(e));
+ if(drag7){const [x,y,l]=gesture7();scale7(l/d,a,b,x-a,y-b);return}
+ if(!activeStroke)return;
+ const p=activeStroke.p,[x,y]=point3(e);
+ if(Math.hypot(p.at(-2)-x,p.at(-1)-y)<1.6)return;
+ if(['Line','Arrow','Rectangle','Ellipse'].includes(brush))p.length=2;
+ p.push(x,y);redrawInk();
 };
-sketchSurface.onpointerup=e=>{if(activeStroke&&e.isPrimary){sketchSurface.onpointermove(e);strokes.push(activeStroke);activeStroke=null;undone=[];redrawInk()}};
-sketchSurface.onpointercancel=()=>{activeStroke=null;redrawInk()};
+view7.onpointerup=e=>{
+ if(!touch7.has(e.pointerId))return;
+ if(activeStroke){view7.onpointermove(e);strokes.push(activeStroke);activeStroke=null;undone=[];redrawInk()}
+ touch7.delete(e.pointerId);
+};
+view7.onpointercancel=view7.onlostpointercapture=e=>{if(touch7.delete(e.pointerId)){activeStroke=null;redrawInk()}};
 by('undoInk').onclick=()=>{if(strokes.length)undone.push(strokes.pop());redrawInk()};
 by('redoInk').onclick=()=>{if(undone.length)strokes.push(undone.pop());redrawInk()};
 by('clearInk').onclick=()=>{undone=strokes.slice().reverse();strokes=[];redrawInk()};
@@ -2771,7 +2892,7 @@ by('inkImage').onchange=async e=>{
 by('openPad').onclick=by('sketchThumb').onclick=async()=>{
  ++token3;bitmapCache.clear();strokes=ink.slice();undone=[];activeStroke=null;
  by('inkCaption').value=inkCaption;by('padInfo').textContent='Attach with Use drawing, then save the note. Signed-in notes sync with Firebase.';
- by('describeInk').disabled=false;pad.showModal();redrawInk();
+ by('describeInk').disabled=false;pad.showModal();touch7.clear();switchPan7(false);fit7();redrawInk();
  try{await warmInk(strokes);redrawInk()}catch{by('padInfo').textContent='An image could not be loaded.'}
 };
 pad.onclose=()=>{++token3;activeStroke=null};
@@ -2902,7 +3023,7 @@ function prepareFollow(msg,question){
  const el=by('chatInput');el.insertAdjacentHTML('beforeend','<div><br></div>'+cleanMarkup(renderMarkdown(msg.content)));
  el.dispatchEvent(new Event('input'));el.scrollTop=0;
 }
-document.body.insertAdjacentHTML('beforeend',`<dialog class="paperDialog" id="photoPanel"><div class="dHead"><strong>Profile picture</strong><button id="closePhoto">Close</button></div><p>Choose an avatar or upload a photo. Saved on this device for this account.</p><div id="avatarChoices"></div><input hidden type="file" id="fileAvatar" accept="image/jpeg,image/png,image/webp"><div class="dHead"><button id="resetPhoto">Use initial</button><button class="btn btn-primary" id="choosePhoto">Upload picture</button></div></dialog>`);
+document.body.insertAdjacentHTML('beforeend',`<dialog class="paperDialog" id="photoPanel"><div class="dHead"><strong>Profile picture</strong><button id="closePhoto">Close</button></div><p>Choose an avatar or upload a photo. New profile choices sync when signed in.</p><div id="avatarChoices"></div><input hidden type="file" id="fileAvatar" accept="image/jpeg,image/png,image/webp"><div class="dHead"><button id="resetPhoto">Use initial</button><button class="btn btn-primary" id="choosePhoto">Upload picture</button></div></dialog>`);
 const avatarKey=()=>'nl.photo.'+(currentUser?'uid.'+currentUser.uid:'guest');
 const avatarMarks=['Indigo','Rose','Ocean','Plum','Mint','Coral','Azure','Iris','Berry','Pine'];
 function portrait(n){
@@ -2933,7 +3054,7 @@ function refreshPhotos(){
  document.querySelectorAll('.studentAvatar,#profileOpen,.msg-wrap.user .msg-avatar').forEach(showAvatar);
 }
 function usePhoto(value){
- try{if(value)localStorage.setItem(avatarKey(),value);else localStorage.removeItem(avatarKey());refreshPhotos();by('photoPanel').close()}
+ try{if(value)localStorage.setItem(avatarKey(),value);else localStorage.removeItem(avatarKey());refreshPhotos();publish7('portrait',{value:value||''});by('photoPanel').close()}
  catch{showToast('Cannot save this picture. Check available storage.')}
 }
 const profilePic=one('.studentAvatar');
@@ -3355,3 +3476,7 @@ for(const [key,label] of [['summary','summary'],['quiz','quiz'],['flashcards','f
  const section=by('page-'+key);
  section.querySelector('.tool-card').insertAdjacentHTML('afterend','<div class="busy5" role="status"><div class="summaryWait">Generating '+label+'…</div></div>');
 }
+
+const global7=by('refreshSyncBtn');
+global7.replaceChildren(global7.querySelector('svg'));global7.title='Refresh account';global7.setAttribute('aria-label',global7.title);
+by('searchAll').before(global7);
