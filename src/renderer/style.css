@@ -3545,3 +3545,74 @@ body .rail #refreshSyncBtn svg{width:18px;height:18px;display:block}
  #inkPad .padTools button{height:39px}
  body #mainContent .rail{gap:6px}
 }
+
+#penTools,#inkTools4,#inkPad .padTools{gap:4px;align-items:center}
+#penTools button.tool8,#inkTools4 button.tool8,#inkPad .padTools button.tool8{
+ display:inline-grid;place-items:center;width:34px;height:34px;flex:none;padding:0;background:transparent;color:var(--t2);border:1px solid transparent;border-radius:8px;cursor:pointer}
+body :is(#penTools,#inkTools4,#inkPad .padTools) button.tool8:is(:hover,[aria-pressed=true]){background:var(--accent-soft);color:var(--accent);border-color:var(--line)}
+.tool8 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tool8[data-cmd=bold] svg{stroke-width:3}
+.tool8:is([data-cmd=insertUnorderedList],[data-cmd=write],#pan7,#undo4,#undoInk){margin-left:9px}
+#penTools #openPad{margin-left:auto}
+#markers8:not([hidden]){display:inline-flex;align-items:center;gap:6px;padding:0 6px}
+#inkTools4 #markers8 button{background:var(--swatch);width:21px;height:21px;min-width:0;padding:0;border-radius:50%}
+#paper4.drawing:has(#overlayInk) #notesInput{user-select:text}
+#inkPad #sketch{inset:0;width:100%;height:100%;background:#fff}
+#inkPad .sheetWrap{height:max(300px,calc(98dvh - 246px))}
+#inkPad .padTools{margin:3px 0}
+#inkPad #viewTools7{margin-bottom:8px}
+#inkPad #padInfo{display:block}
+#inkPad .padHelp{margin:8px 0}
+#inkPad #inkCaption{height:55px}
+#page-notes.writing #paper4 #notesInput{font-size:clamp(19px,1.24vw,24px);line-height:1.63}
+#page-notes.writing #paper4 #notesInput :is(td,th,li,p){font-size:inherit}
+#mainContent #page-notes.writing.active{padding:10px 14px}
+#mainContent #page-notes.writing .notes-composer{padding:12px 21px 9px}
+#page-notes.writing .writer,#page-notes.writing .page-header{margin-bottom:4px}
+#page-notes.writing #noteTitleInput{padding:3px 0 7px;font-size:26px;height:44px}
+#page-notes.writing #penTools{padding:4px 0;margin:0 0 3px}
+#page-notes.writing #tabRow6{margin:1px 0 6px}
+#page-notes.writing .composer-footer{padding-top:3px}
+#mini8{display:none}
+body.fold:not(.touchLayout):not(:has(#page-notes.active.writing)) #mainContent:not([style*="display: none"]) ~ #mini8{display:none}
+body.fold:not(.touchLayout):not(:has(#page-notes.active.writing)):has(#authScreen[style*="display: none"]) #mini8:not([hidden]){
+ display:flex;flex-direction:column;align-items:center;flex:0 0 60px;padding:12px 0;gap:7px;overflow:auto;background:var(--side);border-right:1px solid var(--line)}
+#mini8 button{display:grid;place-items:center;width:40px;height:41px;flex:none;border:0;border-radius:11px;background:none;color:var(--t2);cursor:pointer}
+#mini8 button:is(:hover,[aria-pressed=true]){background:var(--accent-soft);color:var(--accent)}
+#mini8 button:last-child{margin-top:auto}
+#mini8 button svg{width:20px;height:20px;margin:0}
+body.fold:not(.touchLayout) #mainContent>#collapse{display:none!important}
+body.fold:not(.touchLayout) #mainContent :is(.studio>*,#page-notes>*,.desk,#page-chat .chat-body,.notebookSplit,.page-header,.chat-topbar,#page-chat .composer){max-width:none;width:100%}
+body.fold:not(.touchLayout) #mainContent :is(.scroll-page,#page-chat){padding-inline:22px}
+#themes8,#accents8{display:flex;align-items:center;gap:6px;margin:12px 0}
+#themes8{background:var(--soft);border-radius:12px;padding:4px}
+#themes8 button{flex:1;padding:9px 0;border:0;border-radius:9px;color:var(--t2);background:none;font:inherit;cursor:pointer}
+#themes8 button[aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px #0002}
+#accents8{gap:13px;padding:8px 4px}
+#accents8 button{width:24px;height:24px;border-radius:50%;border:none;cursor:pointer}
+#accents8 button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:3px}
+#font8{background:var(--surface);color:var(--t1);border:1px solid var(--line);padding:7px;border-radius:8px}
+:root[data-theme=dusk]{--bg:#424458;--bg2:#484b60;--side:#383a50;--surface:#50546c;--glass-1:#51546dec;--glass-2:#c6ccfa1a;--soft:#e5e8ff14;--line:#edefff30;--t1:#fff;--t2:#e4e5f4;--t3:#d4d6ea;--accent:#ddd3ff}
+:root[data-accent=Ocean]{--tone:#427dd6}
+:root[data-accent=Jade]{--tone:#177f73}
+:root[data-accent=Rose]{--tone:#c2457e}
+:root[data-accent]:not([data-accent=Violet]){--accent:color-mix(in srgb,var(--tone),white 61%);--accent-soft:color-mix(in srgb,var(--tone) 25%,transparent);--accent-dim:var(--accent-soft)}
+:root[data-theme=light][data-accent]:not([data-accent=Violet]){--accent:color-mix(in srgb,var(--tone),black 23%)}
+:root[data-accent]:not([data-accent=Violet]) .btn-primary{background:linear-gradient(155deg,var(--tone),color-mix(in srgb,var(--tone),black 18%))!important}
+body #page-notes #paper4 #notesInput,body #summaryOutput,body #chatMessages .msg-bubble,body .studyCard strong,body .question-text{font-family:var(--read8)}
+@media(max-width:850px),(pointer:coarse){
+ body :is(#penTools,#inkTools4,#inkPad .padTools) button.tool8{width:39px;height:40px}
+ #penTools,#inkTools4{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0}
+ #inkPad .sheetWrap{height:max(245px,58dvh)}
+ #page-notes.writing #paper4 #notesInput{font-size:18px}
+}
+#level7{display:inline-block!important;color:var(--t1);font-size:13px}
+@media(min-width:1090px){
+ #inkPad .padTools{display:inline-flex;vertical-align:middle;margin:6px 5px 8px 0;padding-right:9px}
+ #inkPad .padTools:not(#viewTools7){border-right:1px solid var(--line)}
+ #inkPad .sheetWrap{height:calc(98dvh - 231px)}
+}
+@media(max-width:560px){
+ .touchLayout #page-notes #penTools,#page-notes #inkTools4{flex-wrap:wrap;gap:3px}
+ .touchLayout #page-notes #penTools button.tool8{width:36px}
+}

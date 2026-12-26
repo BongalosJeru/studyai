@@ -26,6 +26,22 @@ fs.mkdirSync(dataPath, { recursive: true });
 app.setPath('userData', dataPath);
 
 // ── WINDOW ────────────────────────────────────────────────────────────────────
+const appId8='Notelume.Study.Desktop';
+const icon8=path.join(__dirname,'notelume-app.ico');
+if(process.platform==='win32')app.setAppUserModelId(appId8);
+function windowsIdentity8(win){
+ const root=path.resolve(__dirname,'..');
+ const command='"'+process.execPath+'"'+(app.isPackaged?'':' "'+root+'"');
+ win.setIcon(icon8);
+ win.setAppDetails({appId:appId8,appIconPath:icon8,appIconIndex:0,relaunchCommand:command,relaunchDisplayName:'Notelume'});
+ if(!app.isPackaged){
+  const shortcut=path.join(root,'Notelume.lnk');
+  if(!fs.existsSync(shortcut))require('electron').shell.writeShortcutLink(shortcut,'create',{
+    target:process.execPath,cwd:root,args:'"'+root+'"',description:'Open Notelume',icon:icon8,iconIndex:0,appUserModelId:appId8
+  });
+ }
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     ...(process.platform==='win32'?{frame:false}:{}),
@@ -39,7 +55,7 @@ function createWindow() {
       nodeIntegration: false,
     },
     title: 'Notelume',
-    icon: path.join(__dirname, '../assets/notelume.ico'),
+    icon: icon8,
     backgroundColor: '#f6f6fb',
     autoHideMenuBar: true,
     menuBarVisible: false,
@@ -47,6 +63,7 @@ function createWindow() {
 
   win.setMenu(null);
   if(process.platform==='win32'){
+    try{windowsIdentity8(win)}catch(err){console.warn('Taskbar setup failed',err)}
     const {ipcMain}=require('electron');
     const page=require('url').pathToFileURL(path.join(__dirname,'renderer/index.html')).href;
     function paint(){
