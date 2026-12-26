@@ -1,3 +1,36 @@
+const splash10=document.getElementById('launch10');
+let token10=0,ready10,awaiting10;
+const wait10=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function cover10(text){
+ const id=++token10;
+ splash10.hidden=false;splash10.classList.remove('fade10');
+ document.getElementById('step10').textContent=text;
+ for(const key of ['authScreen','mainContent','studentPane'])document.getElementById(key)?.setAttribute('inert','');
+ clearTimeout(ready10);ready10=setTimeout(()=>reveal10(id),5200);
+ return id;
+}
+async function reveal10(id){
+ if(id!==token10)return;
+ clearTimeout(ready10);
+ for(const key of ['authScreen','mainContent','studentPane'])document.getElementById(key)?.removeAttribute('inert');
+ splash10.classList.add('fade10');await wait10(230);
+ if(id===token10)splash10.hidden=true;
+}
+function opening10(){
+ const id=cover10(currentUser?'Preparing your workspace…':'Opening your notebook…');
+ const target=currentUser?.uid;
+ const missing=new Set(['notes','workspace','sessions','removedSessions']);
+ const firstData=new Promise(resolve=>{
+  awaiting10=(uid,kind)=>{if(uid===target){missing.delete(kind);if(!missing.size)resolve()}};
+  if(!target)resolve();
+ });
+ const frames=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ Promise.all([frames,wait10(620),Promise.race([firstData,wait10(2400)])]).then(()=>{
+  if(id===token10){awaiting10=null;reveal10(id)}
+ });
+}
+let authReady10;
+const restored10=new Promise(resolve=>authReady10=resolve);
 // Persist a small formatting vocabulary; never restore arbitrary markup.
 function tidyMarkup(root){
  function visit(n){
@@ -84,8 +117,8 @@ async function initFirebase() {
     auth = fb.getAuth(app);
     db   = fb.getFirestore(app);
     fb.onAuthStateChanged(auth, (user) => {
-      if(guestMode && user)return;
-      if(!user&&currentUser){sessionKeys.openai=sessionKeys.groq='';by('authScreen').style.display='flex';by('mainContent').style.display=by('mainApp').style.display='none';by('settingsModal').classList.add('hidden')}
+      authReady10();if(guestMode && user)return;
+      if(!user&&currentUser){reveal10(token10);sessionKeys.openai=sessionKeys.groq='';by('authScreen').style.display='flex';by('mainContent').style.display=by('mainApp').style.display='none';by('settingsModal').classList.add('hidden')}
       disconnect7();currentUser = user;
       updateAccountUI();
       if (user) {
@@ -239,9 +272,9 @@ function startLive7(){
  retryRemovals();
  if(!fb.onSnapshot)return void syncFromCloud();
  for(const kind of kinds7){
-  const issue=()=>{if(mine7(uid)){by('storage').textContent='Sync limited · '+kind;showToast('Live sync unavailable for '+kind+'. Check Firebase access.')}};
+  const issue=()=>{awaiting10?.(uid,kind);if(mine7(uid)){by('storage').textContent='Sync limited · '+kind;showToast('Live sync unavailable for '+kind+'. Check Firebase access.')}};
   watchers7.push(fb.onSnapshot(fb.collection(db,'users',uid,kind),snap=>{
-   try{receive7(uid,kind,snap)}catch(err){console.warn(err);issue()}
+   try{receive7(uid,kind,snap)}catch(err){console.warn(err);issue()}finally{awaiting10?.(uid,kind)}
   },issue));
  }
 }
@@ -1418,6 +1451,7 @@ document.getElementById('signOutBtn').onclick = async () => {
 };
 
 function showApp() {
+  opening10();
   clearLogin();accountState();
   by('authSubmit').textContent=authMode==='signup'?'Create account':'Sign in';
   passageIndex.clear();answerMemory.clear();
@@ -3693,3 +3727,6 @@ const sketchBar9=document.createElement('div');
 sketchBar9.id='sketchBar9';
 by('brushes').before(sketchBar9);
 sketchBar9.append(...pad.querySelectorAll('.padTools'));
+
+const boot10=cover10('Opening Notelume…');
+Promise.all([wait10(720),document.fonts.ready,window.studyFirebaseConfig?.apiKey?Promise.race([restored10,wait10(1850)]):Promise.resolve()]).then(()=>reveal10(boot10));

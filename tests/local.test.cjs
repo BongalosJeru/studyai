@@ -10,7 +10,15 @@ test('local mode, navigation and note storage without external services', async 
   const w = dom.window;
   const byId = id => w.document.getElementById(id);
   try {
-    w.eval(read('app.js'));
+    w.matchMedia=()=>({matches:false,addEventListener(){}});
+    w.ResizeObserver=class {observe(){} disconnect(){}};
+    w.requestAnimationFrame=f=>w.setTimeout(f,1);
+    w.cancelAnimationFrame=w.clearTimeout;
+    w.HTMLCanvasElement.prototype.getContext=()=>({});
+    w.HTMLElement.prototype.scrollIntoView=()=>{};
+    Object.defineProperty(w.HTMLElement.prototype,'innerText',{get(){return this.textContent},set(v){this.textContent=v}});
+    Object.defineProperty(w.document,'fonts',{value:{ready:Promise.resolve()}});
+    w.eval(read('app.js').replaceAll('import.meta.url','document.baseURI'));
     byId('authSkip').click();
     assert.equal(byId('authScreen').style.display, 'none');
     for (const page of ['chat', 'summary', 'quiz', 'flashcards', 'notes']) {
@@ -23,9 +31,14 @@ test('local mode, navigation and note storage without external services', async 
     assert.equal(JSON.parse(w.localStorage.getItem('studyNotes'))[0].title, 'Biology');
     w.loadNote(0);
     assert.equal(byId('notesInput').value, 'Plants use sunlight.');
-    w.confirm = () => true;
-    await w.deleteNote(0);
-    assert.equal(JSON.parse(w.localStorage.getItem('studyNotes')).length, 0);
+    byId('plus6').click();
+    byId('notesInput').value='Review questions';
+    await byId('saveNotes').onclick();
+    const saved=JSON.parse(w.localStorage.getItem('studyNotes'));
+    assert.equal(saved.length,1);
+    assert.equal(saved[0].pages.length,2);
+    assert.equal(saved[0].pages[0].bodyText,'Plants use sunlight.');
+    assert.equal(saved[0].pages[1].bodyText,'Review questions');
   } finally {
     w.close();
   }

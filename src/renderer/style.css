@@ -3646,3 +3646,25 @@ body #page-notes #paper4 #notesInput,body #summaryOutput,body #chatMessages .msg
  #page-notes.writing #paper4 #notesInput{font-size:17px}
 }
 @media(max-height:550px){#inkPad .sheetWrap{flex-basis:280px}}
+
+#launch10{position:fixed;inset:var(--bar,0px) 0 0;z-index:999990;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 58% 104%,#b28eda 0%,#544994 34%,#302e69 64%,#191936 100%);color:white;transition:opacity .22s ease}
+#launch10[hidden]{display:none!important}
+#launch10.fade10{opacity:0;pointer-events:none}
+.sky10{position:absolute;width:100%;bottom:0;height:clamp(116px,34vh,450px)}
+.brand10{position:relative;display:grid;justify-items:center;gap:10px;margin-bottom:6vh;font-family:var(--font)}
+.brand10 strong{font-size:clamp(29px,3vw,40px);line-height:1.14;letter-spacing:-1.55px;font-weight:650}
+.emblem10{position:relative;height:88px;filter:drop-shadow(0 10px 25px #bca5ff56)}
+.emblem10 svg{position:absolute;width:25px;right:-10px;top:-6px;animation:gleam10 1.7s ease-in-out infinite}
+#step10{color:#eeeafa;font-size:14px;letter-spacing:.15px}
+.trail10{position:relative;overflow:hidden;width:150px;height:3px;border-radius:4px;background:#ffffff24;margin-top:9px}
+.trail10:after{content:"";display:block;height:100%;background:linear-gradient(90deg,transparent,#c8baff,#fff2c8,transparent);animation:comet10 1.25s ease-in-out infinite}
+#launch10:before{position:absolute;content:"";width:3px;height:3px;border-radius:50%;background:#fff9;box-shadow:-35vw -27vh #fff9,-22vw 6vh #fff8,17vw -24vh #fff8,32vw 4vh #fff9,39vw -32vh #fffd,-12vw -37vh #fff8,-39vw 12vh #fff9,28vw -9vh #fff9,-16vw -11vh #fff9,8vw -33vh #fffa,40vw -14vh #fff9}
+@keyframes gleam10{0%,100%{transform:scale(.55);opacity:.6}50%{transform:scale(1.12) rotate(90deg);opacity:1}}
+@keyframes comet10{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){#launch10,#launch10 *,#launch10 *:after{animation:none!important;transition:none!important}}
+body.still #launch10 *:after,body.touchLayout .emblem10 svg{animation:none}
+@media(min-width:950px) and (orientation:landscape){
+ body.touchLayout:not(.compact) #authScreen{padding-right:calc(clamp(56px,9vw,180px) + var(--safeR,0px))}
+}
+@media(orientation:portrait){body.touchLayout:not(.compact) #authScreen{justify-content:center}}
+@media(max-height:450px){.emblem10,.emblem10 img{width:56px;height:56px}.brand10{gap:6px}.sky10{height:24vh}}

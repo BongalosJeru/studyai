@@ -56,7 +56,7 @@ function createWindow() {
     },
     title: 'Notelume',
     icon: icon8,
-    backgroundColor: '#f6f6fb',
+    backgroundColor: '#201f49',
     autoHideMenuBar: true,
     menuBarVisible: false,
   });
