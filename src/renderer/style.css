@@ -3398,3 +3398,115 @@ body #page-notes #paper4 #notesInput{height:100%;position:absolute;inset:0;width
 #notifications:has(.duePopup){z-index:1200}
 body:has(#settingsModal:not(.hidden)) #notifications{bottom:6px;left:auto;right:12px;transform:none}
 #nativeStrip{-webkit-user-select:none}
+
+#appVersion{border-top:1px solid var(--line);padding:19px 0 7px}
+#studentPane section:last-of-type{margin-bottom:24px}
+#prefBody #studyProviderBtn{width:100%;max-width:100%}
+#page-notes #penTools{padding:12px 0;gap:6px;border-bottom:1px solid var(--line);margin-bottom:14px}
+#page-notes #writingMode{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+#writingMode svg{width:16px;stroke:currentColor;fill:none;stroke-width:2}
+#saveFormat #exportNote{display:grid;grid-template-columns:1fr 1fr}
+#exportNote button{justify-content:center;min-height:44px;font-weight:600}
+body:has(#page-notes.writing.active) :is(#mainApp,#studentPane,#collapse,#touchDock,.rail){display:none!important}
+body:has(#page-notes.writing.active) #mainContent{width:100%;max-width:none;flex:1;margin:0;padding:0}
+#mainContent #page-notes.writing.active{padding:clamp(10px,1.5vw,24px);max-width:none;width:100%;height:100%;overflow:auto}
+#mainContent #page-notes.writing :is(.page-header,.notebookSplit){width:100%;max-width:none;grid-template-columns:minmax(0,1fr)}
+#mainContent #page-notes.writing .notebookSplit{flex:1;min-height:min(430px,75vh)}
+#mainContent #page-notes.writing .paperPane{min-height:0;height:100%;max-width:none}
+#mainContent #page-notes.writing .notes-composer{height:100%;min-height:0}
+#page-notes.writing #notesInput{font-size:18px}
+#noteSections,#summaryTOC{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;max-width:100%;overflow-x:auto;scrollbar-width:thin;padding:5px 1px 9px;flex:none}
+#noteSections button,#summaryTOC button{color:var(--accent);border:1px solid var(--line);background:var(--soft);border-radius:9px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:220px;flex:none;font:inherit;font-size:13px;padding:7px 12px;cursor:pointer}
+#noteSections button:hover,#summaryTOC button:hover{background:var(--accent-dim)}
+#page-summary #summaryTOC{background:none;border:0}
+#notesInput :is(h2,h3,h4){color:var(--accent);border-top:1px solid var(--line);padding-top:14px;margin:22px 0 10px}
+#notesInput :is(h2,h3,h4):first-child{margin-top:0}
+.busy5,.studio.working :is(.cover,#summaryOutput,#summaryBadge,#summaryTOC,#quizContainer,#flashcardsContainer),.studio.working .tool-card .btn:before,.studio.working .tool-card .btn:after{display:none!important}
+.studio.working .busy5{display:block!important;width:100%;margin:16px auto 0;background:linear-gradient(115deg,var(--soft),transparent),var(--surface);border:1px solid var(--line);border-radius:18px}
+.busy5 .summaryWait{min-height:94px;line-height:1.4;gap:11px;font-weight:500}
+#mainContent .studio.working .tool-card{margin-bottom:0}
+#flashcardsContainer{max-width:1180px}
+#flashcardsContainer .studyCard .face{min-height:clamp(255px,calc(var(--windowHeight)*.41),490px);background:radial-gradient(ellipse at 85% -5%,color-mix(in srgb,var(--cardInk) 28%,transparent),transparent 75%),color-mix(in srgb,var(--surface) 90%,transparent);border-color:color-mix(in srgb,var(--cardInk) 43%,var(--line))}
+#flashcardsContainer .studyCard .back{background:linear-gradient(140deg,color-mix(in srgb,var(--cardInk) 18%,transparent),transparent),var(--surface)}
+#flashcardsContainer .face small{color:color-mix(in srgb,var(--cardInk) 55%,var(--t1))}
+#page-summary #summaryOutput.visible{padding:clamp(18px,2.7vw,40px);white-space:normal;line-height:1.65}
+#summaryOutput .paperTitle{padding:0 0 16px;font-size:clamp(24px,2.1vw,34px)}
+#page-summary #summaryOutput :is(h2,h3,h4){font-size:1.16em;color:var(--t1);letter-spacing:-.02em;border:0;border-top:1px solid var(--line);padding:18px 0 0;margin:20px 0 10px;scroll-margin-top:14px}
+#page-summary #summaryOutput :is(h2,h3,h4):before{display:inline-block;content:"";background:var(--accent);height:.85em;width:4px;border-radius:4px;margin-right:10px}
+#page-summary #summaryOutput .studyText li{margin:.5em 0!important;min-height:0;line-height:1.65;white-space:normal}
+#page-summary #summaryOutput .studyText strong{color:var(--t1)}
+#page-summary #summaryOutput .studyText hr{display:none}
+#summaryBadge{padding:6px 0 22px}
+#summaryBadge .localtag{margin-right:auto}
+#summaryBadge button{display:flex;gap:6px}
+.touchLayout *:not(.summaryWait):not(.typing-dots span){animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:80ms!important;backdrop-filter:none!important}
+.touchLayout #mainContent .studyCard .flipper{transition:none!important}
+.touchLayout .busy5 .summaryWait:before{animation:turn 1.1s linear infinite}
+.touchLayout #penTools button{min-height:34px}
+.touchLayout #page-notes .notes-composer{padding:14px}
+.touchLayout #page-notes .writer{margin-bottom:6px}
+.touchLayout #page-notes #penTools{margin-bottom:10px;padding:8px 0;gap:4px}
+.touchLayout #page-notes #noteTitleInput{font-size:23px}
+.touchLayout #page-notes .page-header>div:last-child{gap:5px;flex-wrap:wrap}
+.touchLayout #page-notes .page-header .btn{font-size:13px;padding:8px}
+.touchLayout #page-notes .notebookSplit{min-height:440px}
+.touchLayout #page-notes #paper4{min-height:220px}
+@media(max-height:530px){
+ .touchLayout #page-notes .paperPane,.touchLayout #page-notes .notes-composer{height:auto;max-height:none}
+ .touchLayout #page-notes .notebookSplit{flex:none;min-height:480px}
+ .touchLayout #mainContent #page-notes.writing .notebookSplit{flex:none;min-height:440px;height:auto}
+ .touchLayout #page-notes .writer{position:sticky;top:0;z-index:4;background:var(--surface)}
+ .touchLayout #flashcardsContainer .studyCard .face{min-height:164px;padding:14px;gap:12px}
+ .touchLayout #mainContent .rail{height:44px;min-height:44px}
+}
+@media(max-width:600px){
+ #page-summary #summaryOutput.visible{padding:16px}
+ #page-summary #summaryOutput .studyText li{font-size:15px}
+ #page-notes .page-header>div:last-child{width:100%;justify-content:flex-end}
+ #page-notes .page-header #saveNotes{margin-left:auto}
+ #page-notes #penTools{gap:4px}
+ #page-notes #draftState{font-size:11px}
+ #page-notes .writer>span{display:none}
+ #page-notes #writingMode{font-size:12px;padding:6px}
+ #summaryBadge button{font-size:13px;padding:7px}
+ #summaryBadge .localtag{width:100%}
+ #flashcardsContainer .studyCard .face{padding:16px;gap:16px}
+ .touchLayout #page-notes .paperPane{height:auto;min-height:530px}
+ .touchLayout #page-notes .paperPane .notes-composer{min-height:530px}
+}
+.touchLayout{
+ --safeT:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px));
+ --safeB:max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px));
+ --safeL:max(var(--safe-area-inset-left,0px),env(safe-area-inset-left,0px));
+ --safeR:max(var(--safe-area-inset-right,0px),env(safe-area-inset-right,0px));
+}
+body.touchLayout #mainContent{padding-top:var(--safeT);padding-inline:var(--safeL) var(--safeR);padding-bottom:calc(87px + var(--safeB))}
+body.touchLayout #authScreen{padding:calc(12px + var(--safeT)) calc(12px + var(--safeR)) calc(12px + var(--safeB)) calc(12px + var(--safeL))}
+body.touchLayout #touchDock#touchDock{bottom:calc(var(--safeB) + 6px)!important}
+body.touchLayout:has(#page-notes.writing.active) #mainContent{padding:var(--safeT) var(--safeR) var(--safeB) var(--safeL)}
+.touchLayout #studentSheet #studentPane{padding-block:calc(15px + var(--safeT)) calc(15px + var(--safeB))}
+.touchLayout dialog{max-height:calc(var(--windowHeight) - var(--safeT) - var(--safeB) - 18px)}
+.touchLayout #studySheet{margin-bottom:calc(10px + var(--safeB))}
+.touchLayout #notifications{bottom:calc(88px + var(--safeB))}
+body.touchLayout.keyboardOpen #mainContent{padding-bottom:4px}
+@media(max-height:500px) and (orientation:landscape){
+ body.touchLayout #mainContent{padding-left:calc(84px + var(--safeL));padding-bottom:var(--safeB)}
+ body.touchLayout #touchDock#touchDock{left:calc(6px + var(--safeL));top:calc(4px + var(--safeT));height:calc(100% - var(--safeT) - var(--safeB) - 10px)}
+ .touchLayout #notifications{bottom:calc(10px + var(--safeB))}
+ .touchLayout #page-notes #penTools{flex-wrap:nowrap;overflow-x:auto}
+ .touchLayout #penTools button{flex:none}
+ .touchLayout #page-notes .notes-composer{padding:10px 14px}
+ .touchLayout #page-notes #noteTitleInput{padding:3px 0}
+}
+@media(max-width:600px){
+ .touchLayout #flashcardsContainer .studyCard .face{min-height:clamp(190px,32vh,300px)}
+ .touchLayout #page-flashcards .tool-card{gap:6px}
+ .touchLayout #page-flashcards:has(.studyCard) .tool-card{padding:10px}
+ .touchLayout #page-flashcards .tool-card .btn{min-height:38px;font-size:12px}
+ .touchLayout #page-flashcards #flashControls{gap:6px}
+}
+.studio.working .tool-card{min-height:84px!important}
+@media(max-width:650px){
+ .studio.working .tool-card{min-height:195px!important;align-content:center}
+}
+#mainContent .studio.working .page-header+div{margin-top:0!important}

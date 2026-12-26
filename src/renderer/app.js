@@ -243,17 +243,17 @@ function hashContent(str) {
   for (let i = 0; i < str.length; i++) h = Math.imul(31, h) + str.charCodeAt(i) | 0;
   return Math.abs(h).toString(36);
 }
-function getCacheKey(feature, note, extra = '') {
+function getCacheKey(feature, note, extra = '',route=study5()) {
   const uid = currentUser ? currentUser.uid : 'local';
-  return `cache_${uid}_${providerNow()}_${feature}_${note.id}_${hashContent(note.content)}${extra ? '_' + extra : ''}`;
+  return `cache_${uid}_${route}_${feature}_${note.id}_${hashContent(note.content)}${extra ? '_' + extra : ''}`;
 }
 function getCache(feature, note) {
   try { const r = localStorage.getItem(getCacheKey(feature, note)); return r ? JSON.parse(r) : null; }
   catch { return null; }
 }
-function setCache(feature, note, data) {
+function setCache(feature, note, data,route) {
   try {
-    const key = getCacheKey(feature, note);
+    const key = getCacheKey(feature, note,'',route);
     const val = JSON.stringify({ data, ts: Date.now() });
     localStorage.setItem(key, val);
   } catch {}
@@ -321,6 +321,13 @@ function localReply(hits,notes){
 }
 function providerNow(){return localStorage.getItem('aiProvider')||'openai'}
 const sessionKeys={};
+function study5(){const p=localStorage.getItem('nl.studyProvider');return !p||p==='chat'?providerNow():p}
+function studyLabel(p,cached=false){return (p==='openai'?'OpenAI':'Groq')+(cached?' · cached':'')}
+function studyKeys(){
+ const values=[by('aiProvider').value,by('studyProvider').value];
+ for(const p of ['openai','groq'])by(p+'KeyWrap').style.display=values.includes(p)?'block':'none';
+}
+
 let pendingCost=0;
 function usageToday(){
  const date=new Date().toDateString();
@@ -341,8 +348,8 @@ function updateUsageDisplay(usage,provider){
  u[provider]+=usage.total_tokens||input+output;u.calls++;
  localStorage.setItem('nl.meter.v2',JSON.stringify(u));loadUsageDisplay();
 }
-async function callAI(messages,systemPrompt='',limit=900){
- const provider=providerNow(),paid=provider==='openai';
+async function callAI(messages,systemPrompt='',limit=900,provider=providerNow()){
+ const paid=provider==='openai';
  const key=sessionKeys[provider];
  if(!key)return null;
  const payload={model:paid?OPENAI_MODEL:GROQ_MODEL,max_completion_tokens:limit,
@@ -401,6 +408,7 @@ function reviewToday(notes){
 }
 // ── SOURCE BADGE ──────────────────────────────────────────────────────────────
 function sourceBadge(fromCache, inline = false) {
+  if(typeof fromCache==='string'&&fromCache!=='local')return '<small class="localtag">'+esc(fromCache)+'</small>';
   if(fromCache==="local") return '<small class="localtag">From your notes · Local</small>';
   const mt   = inline ? '0' : '10px';
   const base = `display:inline-flex;align-items:center;gap:3px;font-size:0.65rem;padding:2px 7px;border-radius:20px;margin-top:${mt};vertical-align:middle;`;
@@ -410,44 +418,71 @@ function sourceBadge(fromCache, inline = false) {
 }
 
 // ── FILE READING (PDF, DOCX, TXT) ─────────────────────────────────────────────
-async function readFileAsText(file) {
-  const ext = file.name.split('.').pop().toLowerCase();
-  if (['txt', 'md'].includes(ext)) {
-    return new Promise(resolve => {
-      const r = new FileReader();
-      r.onload = e => resolve(e.target.result);
-      r.readAsText(file);
-    });
+async function unpackStudy(file,slides){
+ if(file.size>60*1024*1024)throw Error('too large');
+ const data=new Uint8Array(await file.arrayBuffer()),view=new DataView(data.buffer),decode=new TextDecoder();
+ const u16=i=>view.getUint16(i,true),u32=i=>view.getUint32(i,true);
+ let end=data.length-22;
+ while(end>=Math.max(0,data.length-65557)&&u32(end)!==0x06054b50)end--;
+ if(end<0||u32(end)!==0x06054b50)throw Error('Invalid Office file');
+ let pos=u32(end+16),room=20*1024*1024;
+ const entries=new Map();
+ for(let k=0;k<u16(end+10);k++){
+  if(u32(pos)!==0x02014b50)throw Error('Invalid entry');
+  const name=decode.decode(data.subarray(pos+46,pos+46+u16(pos+28)));
+  if(/^(word\/document\.xml|ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/slide\d+\.xml))$/.test(name))
+   entries.set(name,{at:u32(pos+42),type:u16(pos+10),length:u32(pos+20),size:u32(pos+24)});
+  pos+=46+u16(pos+28)+u16(pos+30)+u16(pos+32);
+ }
+ async function xml(name){
+  const {at,type,length,size}=entries.get(name);
+  if(size>room||u32(at)!==0x04034b50||![0,8].includes(type))throw Error('Invalid part');
+  const start=at+30+u16(at+26)+u16(at+28),bytes=data.subarray(start,start+length);
+  let stream=new Blob([bytes]).stream();
+  if(type===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader=stream.getReader(),out=new Uint8Array(size);let offset=0;
+  for(;;){
+   const {done,value}=await reader.read();if(done)break;
+   if(value.length+offset>size){await reader.cancel();throw Error('Size mismatch')}
+   out.set(value,offset);offset+=value.length;
   }
-  if (ext === 'pdf') {
-    return new Promise(async resolve => {
-      try {
-        if (typeof pdfjsLib === 'undefined') await loadReader('pdf.js/3.11.174/pdf.min.js');
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        const ab  = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: ab, isEvalSupported:false }).promise;
-        let text  = '';
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page    = await pdf.getPage(i);
-          const content = await page.getTextContent();
-          text += content.items.map(s => s.str).join(' ') + '\n';
-        }
-        resolve(text.trim() || `[Empty PDF: ${file.name}]`);
-      } catch { resolve(`[Could not read PDF: ${file.name}]`); }
-    });
-  }
-  if (['doc','docx'].includes(ext)) {
-    return new Promise(async resolve => {
-      try {
-        if (typeof mammoth === 'undefined') await loadReader('mammoth/1.6.0/mammoth.browser.min.js');
-        const ab     = await file.arrayBuffer();
-        const result = await mammoth.extractRawText({ arrayBuffer: ab });
-        resolve(result.value.trim() || `[Empty DOCX: ${file.name}]`);
-      } catch { resolve(`[Could not read DOCX: ${file.name}]`); }
-    });
-  }
-  return `[Attached file: ${file.name} — content not extractable]`;
+  room-=offset;
+  const raw=decode.decode(out);if(/<!DOCTYPE/i.test(raw))throw Error('Invalid XML');
+  const doc=new DOMParser().parseFromString(raw,'application/xml');
+  if(doc.querySelector('parsererror'))throw Error('XML error');return doc;
+ }
+ const tags=(el,n)=>Array.from(el.getElementsByTagNameNS('*',n));
+ const paragraphs=doc=>tags(doc,'p').map(p=>tags(p,'t').map(t=>t.textContent).join('').trim()).filter(Boolean);
+ if(!slides)return paragraphs(await xml('word/document.xml')).join('\n\n');
+ let order=[...entries.keys()].filter(n=>n.startsWith('ppt/slides/')).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+ if(entries.has('ppt/_rels/presentation.xml.rels')&&entries.has('ppt/presentation.xml')){
+  const targets=new Map(tags(await xml('ppt/_rels/presentation.xml.rels'),'Relationship').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
+  const sorted=tags(await xml('ppt/presentation.xml'),'sldId').map(el=>targets.get(el.getAttribute('r:id'))).filter(Boolean).map(n=>n.startsWith('/')?n.slice(1):'ppt/'+n);
+  if(sorted.length&&sorted.every(n=>order.includes(n)))order=sorted;
+ }
+ const pages=[];
+ for(const [i,n] of order.entries()){
+  const lines=paragraphs(await xml(n));if(lines.length)pages.push('Slide '+(i+1)+' · '+lines.join('\n'));
+ }
+ return pages.join('\n\n');
+}
+async function readFileAsText(file){
+ const ext=file.name.split('.').pop().toLowerCase();
+ try{
+  let result='';
+  if(['txt','md'].includes(ext))result=await file.text();
+  else if(['docx','pptx'].includes(ext))result=await unpackStudy(file,ext==='pptx');
+  else if(ext==='pdf'){
+   const reader=await import('./reader5.js');
+   reader.GlobalWorkerOptions.workerSrc=new URL('./worker5.js',import.meta.url).href;
+   const doc=await reader.getDocument({data:await file.arrayBuffer(),isEvalSupported:false,useSystemFonts:true}).promise;
+   try{for(let i=1;i<=doc.numPages;i++){
+    const page=await doc.getPage(i),items=(await page.getTextContent()).items;
+    result+=items.map(x=>(x.str||'')+(x.hasEOL?'\n':' ')).join('').trim()+'\n\n';page.cleanup();
+   }}finally{await doc.destroy()}
+  }else throw Error('Unsupported format');
+  return result.trim()||'[Empty '+ext.toUpperCase()+': '+file.name+']';
+ }catch{return '[Could not read '+ext.toUpperCase()+': '+file.name+']'}
 }
 
 // ── NOTES FILE IMPORT ─────────────────────────────────────────────────────────
@@ -461,6 +496,7 @@ document.getElementById('noteFileImport').onchange = async (e) => {
   endEdit();
   document.getElementById('noteTitleInput').value = file.name.replace(/\.[^.]+$/, '');
   document.getElementById('notesInput').value     = text;
+  if(/\.pptx$/i.test(file.name))editor3.innerHTML=text.split('\n\n').map(x=>{const [title,...lines]=x.split('\n');return '<h3>'+esc(title)+'</h3><p>'+esc(lines.join('\n'))+'</p>'}).join('');
   updateCharCount();
   showToast(`Loaded — review and click Save note`);
   e.target.value = '';
@@ -617,26 +653,26 @@ document.getElementById('generateSummary').onclick = async () => {
   const out  = document.getElementById('summaryOutput');
   out.className = 'ai-output visible';
   by('summaryBadge').replaceChildren();by('summaryTOC').style.display='none';
-  if(!onlineMode()) return localSummary(note,out);
+  const route=study5();if(!sessionKeys[route]) return localSummary(note,out);
   const cached = getCache('summary', note);
   if (cached) {
     const renderedCached = renderMarkdown(cached.data);
     out.innerHTML = renderedCached;
     buildSummaryTOC(renderedCached);
-    document.getElementById('summaryBadge').innerHTML = sourceBadge(true);
+    document.getElementById('summaryBadge').innerHTML = sourceBadge(studyLabel(route,true));
     return;
   }
   out.innerHTML = '<div class="summaryWait" role="status">Generating summary…</div>';
   const result = await callAI(
     [{ role: 'user', content: `Analyze these study notes and structure your response with these sections:\n\n## Key Concepts\nBullet points of the most important ideas (compressed, not restated)\n\n## Quick Reference\n3-5 most important facts or definitions to remember\n\n## Study Tips\n2-3 specific tips on how to best study THIS material\n\n## Likely Exam Topics\nWhat topics from this material are most likely to be tested\n\nNotes:\n${compactMaterial(note)}` }],
-    'You are an expert study assistant. Use only the provided notes for factual claims. Include all listed processes and objectives. Clearly label study suggestions. Be concise but insightful. Use markdown headers and bullet points.',1500
+    'You are an expert study assistant. Use only the provided notes for factual claims. Include all listed processes and objectives. Clearly label study suggestions. Be concise but insightful. Use exactly four level-two markdown headings. Use compact bullets for concepts, a two-column Markdown table for Quick Reference, and short numbered study exercises. Avoid repeating the same sentences across sections.',1500,route
   );
   if (!result) return localSummary(note,out);
-  setCache('summary', note, result);
+  setCache('summary', note, result,route);
   const renderedSummary = renderMarkdown(result);
   out.innerHTML = renderedSummary;
   buildSummaryTOC(renderedSummary);
-  document.getElementById('summaryBadge').innerHTML = sourceBadge(false);
+  document.getElementById('summaryBadge').innerHTML = sourceBadge(studyLabel(route));
 };
 
 // ── QUIZ ──────────────────────────────────────────────────────────────────────
@@ -654,19 +690,19 @@ document.getElementById('generateQuiz').onclick = async () => {
   container.innerHTML = '<div class="summaryWait" role="status">Generating quiz…</div>';
   quizAnswered = {};
   by("resetQuizBtn").style.display="none";
-  if(!onlineMode()) return localPractice(note,questionCount,true);
+  const route=study5();if(!sessionKeys[route]) return localPractice(note,questionCount,true);
   // Cache key includes question count so different counts get their own cache
   const cacheExtra = `q${questionCount}`;
-  const cached = localStorage.getItem(getCacheKey('quiz', note, cacheExtra));
+  const cached = localStorage.getItem(getCacheKey('quiz', note, cacheExtra,route));
   if (cached) {
     const parsedCache = JSON.parse(cached);
     currentQuiz = parsedCache.data;
-    renderQuiz(true); return;
+    renderQuiz(studyLabel(route,true)); return;
   }
 
   const result = await callAI(
     [{ role: 'user', content: `Create ${questionCount} multiple choice questions from these notes. Return ONLY a valid JSON array:\n[{"question":"...","options":["A. ...","B. ...","C. ...","D. ..."],"answer":"A","explanation":"..."}]\n\nNotes:\n${compactMaterial(note)}` }],
-    'Return only a JSON array of multiple choice questions. Each must have: question, options (4 strings A-D), answer (A/B/C/D), explanation. No markdown, no extra text.', Math.min(3000,500+questionCount*250)
+    'Return only a JSON array of multiple choice questions. Each must have: question, options (4 strings A-D), answer (A/B/C/D), explanation. No markdown, no extra text.', Math.min(3000,500+questionCount*250),route
   );
   if (!result) return localPractice(note,questionCount,true);
   try {
@@ -675,8 +711,8 @@ document.getElementById('generateQuiz').onclick = async () => {
     if (m) clean = m[0];
     currentQuiz = JSON.parse(clean);
     if (!Array.isArray(currentQuiz) || !currentQuiz.length || !currentQuiz.every(q=>typeof q?.question==='string'&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(o=>typeof o==='string')&&/^[ABCD]$/.test(q.answer))) throw new Error('bad');
-    localStorage.setItem(getCacheKey('quiz', note, cacheExtra), JSON.stringify({ data: currentQuiz, ts: Date.now() }));
-    renderQuiz(false);
+    localStorage.setItem(getCacheKey('quiz', note, cacheExtra,route), JSON.stringify({ data: currentQuiz, ts: Date.now() }));
+    renderQuiz(studyLabel(route));
   } catch {
     showToast('Could not read the quiz. Built locally instead.');
     return localPractice(note,questionCount,true);
@@ -740,7 +776,7 @@ function renderExam(source){
  draw(false);
 }
 
-function renderQuiz(fromCache) {
+let quizOrigin5='local';function renderQuiz(fromCache) {quizOrigin5=fromCache;
   by('quizContainer').onclick=null;
   if(by('examMode').checked)return renderExam(fromCache);
   examActive=false;
@@ -841,19 +877,19 @@ document.getElementById('generateFlash').onclick = async () => {
   const container = document.getElementById('flashcardsContainer');
   container.innerHTML = '<div class="summaryWait" role="status">Generating flashcards…</div>';
   by('flashControls').style.display='none';cardProgress = {};
-  if(!onlineMode()) return localPractice(note,20,false);
+  const route=study5();if(!sessionKeys[route]) return localPractice(note,20,false);
   const cached = getCache('flash', note);
-  if (cached) { currentCards = cached.data; renderFlashcards(currentCards[0]?.local?"local":true); return; }
+  if (cached) { currentCards = cached.data; renderFlashcards(currentCards[0]?.local?"local":studyLabel(route,true)); return; }
   const result = await callAI(
     [{ role: 'user', content: `Create 6 flashcards from these notes. Return ONLY a valid JSON array:\n[{"question":"...","answer":"..."}]\n\nNotes:\n${compactMaterial(note)}` }],
-    'Return only a JSON array of {question, answer} objects. No markdown, no extra text.',1600
+    'Return only a JSON array of {question, answer} objects. No markdown, no extra text.',1600,route
   );
   if (!result) return localPractice(note,20,false);
   try {
     currentCards = JSON.parse(result.replace(/```json|```/g,'').trim());
     if(!Array.isArray(currentCards)||!currentCards.length||!currentCards.every(c=>typeof c?.question==='string'&&typeof c?.answer==='string'))throw new Error('Invalid cards');
-    setCache('flash', note, currentCards);
-    renderFlashcards(false);
+    setCache('flash', note, currentCards,route);
+    renderFlashcards(studyLabel(route));
   } catch { showToast('Built a local deck instead.');return localPractice(note,20,false); }
 };
 
@@ -884,6 +920,7 @@ function showCard(){
   }
   panel.insertAdjacentHTML('beforeend','<button class="studyCard" aria-pressed="false"><span class="flipper"><span class="face"><small>QUESTION</small><strong>'+esc(card.question)+'</strong><em>Click to reveal · Space</em></span><span class="face back"><small>ANSWER</small><strong>'+esc(card.answer).replace(/\s+(?=\d+\)\s)/g,'<br>')+'</strong><em>Click to see the question</em></span></span></button><div class="ratings"><button class="btn btn-ghost" disabled>Still learning</button><button class="btn btn-primary" disabled>Got it</button></div>');
   const tile=panel.querySelector('.studyCard'),buttons=panel.querySelectorAll('.ratings button');
+  tile.style.setProperty('--cardInk',['#9976ee','#27bea5','#ed9955','#529aec','#e472a5','#66ba69'][deckIndex%6]);
   tile.querySelector('.back').setAttribute('aria-hidden','true');
   tile.setAttribute('aria-label','Reveal answer. '+card.question);
   panel.querySelector('progress').setAttribute('aria-label','Cards rated');
@@ -1040,7 +1077,7 @@ document.getElementById('fileUpload').onchange = async (e) => {
       try{const cv=await photo3(file,1024,1024);pendingFiles.push({name:file.name,content:'Attached image '+file.name,image:cv.toDataURL('image/jpeg',.83)})}catch{showToast('Choose a JPG, PNG or WebP under 12 MB.')}
       continue;
     }
-    const content = await readFileAsText(file);
+    const content = await readFileAsText(file);if(/^\[(Empty |Could not read )/.test(content)){showToast('No readable text. Try a text-based file.');continue}
     pendingFiles.push({ name: file.name, content });
     showToast(`${file.name} ready`);
   }
@@ -1197,11 +1234,7 @@ async function deliverMessage(retry){
 }
 
 // ── SETTINGS ──────────────────────────────────────────────────────────────────
-document.getElementById('aiProvider').onchange = function() {
-  document.getElementById('openaiKeyWrap').style.display = this.value==='openai' ? 'block' : 'none';
-  document.getElementById('groqKeyWrap').style.display   = this.value==='groq'   ? 'block' : 'none';
-};
-
+document.getElementById('aiProvider').onchange=document.getElementById('studyProvider').onchange=studyKeys;
 document.getElementById('openSettings').onclick = () => {
   initSoundToggle();
   loadUsageDisplay();by('dailyMax').value=localStorage.getItem('nl.daily')??'0.05';by('includeNotes').checked=localStorage.getItem('nl.include')==='1';
@@ -1210,13 +1243,12 @@ document.getElementById('openSettings').onclick = () => {
   document.getElementById('openaiKeyInput').value    = sessionKeys.openai || '';
   document.getElementById('apiKeyInput').value       = sessionKeys.groq   || '';
 
-  document.getElementById('openaiKeyWrap').style.display = provider==='openai' ? 'block' : 'none';
-  document.getElementById('groqKeyWrap').style.display   = provider==='groq'   ? 'block' : 'none';
+  by('studyProvider').value=localStorage.getItem('nl.studyProvider')||'chat';studyKeys();
   document.getElementById('settingsModal').classList.remove('hidden');
 };
 document.getElementById('closeSettings').onclick = () => document.getElementById('settingsModal').classList.add('hidden');
 document.getElementById('saveApiKey').onclick = () => {
-  localStorage.setItem('aiProvider',   document.getElementById('aiProvider').value);
+  localStorage.setItem('nl.studyProvider',by('studyProvider').value);localStorage.setItem('aiProvider',   document.getElementById('aiProvider').value);
   sessionKeys.openai=by('openaiKeyInput').value.trim();
   sessionKeys.groq=by('apiKeyInput').value.trim();
   by('openaiKeyInput').value=by('apiKeyInput').value='';
@@ -1452,7 +1484,7 @@ if (resetQuizBtn) {
     resetQuizBtn.classList.remove('glow-pulse');
     resetQuizBtn.style.display = 'none';
     if (currentQuiz.length) {
-      renderQuiz(currentQuiz[0]?.local?"local":true);
+      renderQuiz(quizOrigin5);
       document.getElementById('page-quiz').scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -1617,13 +1649,7 @@ function localPractice(note,count,quiz){
 }
 window.openSavedNote=openNote;
 
-function loadReader(path){
-  return new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src='https://cdnjs.cloudflare.com/ajax/libs/'+path;
-    script.onload=resolve;script.onerror=reject;document.head.append(script);
-  });
-}
+
 by('summaryNoteSelect').onchange=()=>{
   by('summaryOutput').replaceChildren();by('summaryOutput').classList.remove('visible');
   by('summaryBadge').replaceChildren();by('summaryTOC').style.display='none';
@@ -1851,7 +1877,7 @@ function invalidateNote(id){
    if(el.selectedOptions[0]?.dataset.note===id)el.dispatchEvent(new Event('change'));
  }
 }
-const calm=()=>document.body.classList.contains('still')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const calm=()=>document.body.classList.contains('touchLayout')||document.body.classList.contains('still')||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function startRun(panel){
   by('resetQuizBtn').style.display='none';
   by('quizScoreBar').insertAdjacentHTML('afterend','<progress id="quizMeter" aria-label="Questions answered" max="'+currentQuiz.length+'" value="0"></progress>');
@@ -1899,9 +1925,9 @@ for(const [page,key,suffix,heading,sub] of info){
    if(select.value===''){by(select.id+'Btn').focus();showToast(getNotes().length?'Choose a note first':'Save a note in Notes first');return}
    section.classList.add('working');
    btn.disabled=true;select.disabled=true;section.setAttribute('aria-busy','true');
-   try{await run();if(key==='summary'&&by('summaryOutput').querySelector('li,h2,h3'))by('summaryBadge').insertAdjacentHTML('beforeend',tool('copy','Copy summary','copySummary'));
-   if(key==='summary'&&by('copySummary'))by('copySummary').onclick=()=>copyText(by('summaryOutput').innerText);
-   }catch{showToast('Could not prepare this set. Try another note.')}finally{section.removeAttribute('aria-busy');btn.disabled=false;select.disabled=false;section.classList.remove('working')}
+   const origin=getNotes()[select.value];
+   try{await run();if(key==='summary'&&by('summaryOutput').textContent.trim())finishBrief(origin);
+}catch{showToast('Could not prepare this set. Try another note.')}finally{section.removeAttribute('aria-busy');btn.disabled=false;select.disabled=false;section.classList.remove('working')}
  };
 }
 one('[data-page="chat"]').addEventListener('click',()=>{
@@ -1911,7 +1937,7 @@ const paper=one('.writer');
 paper.insertAdjacentHTML('beforeend','<button id="writingMode" aria-pressed="false">Focus</button>');
 by('writingMode').onclick=()=>{
  const state=by('page-notes').classList.toggle('writing');
- by('writingMode').textContent=state?'Done':'Focus';
+ focusLabel(state);
  by('writingMode').setAttribute('aria-pressed',String(state));
  if(state)by('notesInput').focus();
 };
@@ -1919,7 +1945,7 @@ function leaveFocus(){if(by('page-notes').classList.contains('writing'))by('writ
 by('saveNotes').addEventListener('click',()=>{if(!by('notesInput').value)leaveFocus()});
 
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape')leaveFocus();
+ if(e.key==='Escape'&&!one('dialog[open]'))leaveFocus();
 });
 function addNoteTools(item,i){
  const group=item.querySelector('.note-item-actions');
@@ -2241,7 +2267,7 @@ document.addEventListener('scroll',e=>{
 const controls=[];
 function installPicker(select){
  const key=select.id,btn=document.createElement('button'),list=document.createElement('div');
- const labels={aiProvider:'AI provider',quizCount:'Question count',summaryNoteSelect:'Summary source',quizNoteSelect:'Quiz source',flashNoteSelect:'Card source',chatNoteSelect:'Chat source'};
+ const labels={aiProvider:'Chat provider',studyProvider:'Study provider',quizCount:'Question count',summaryNoteSelect:'Summary source',quizNoteSelect:'Quiz source',flashNoteSelect:'Card source',chatNoteSelect:'Chat source'};
  btn.id=key+'Btn';btn.type='button';btn.className='picker';
  btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
  btn.setAttribute('aria-controls',key+'List');
@@ -2473,7 +2499,7 @@ study.onclick=e=>{
 new MutationObserver(paintDock).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
 paintDock();
 function touchLayout(){
- const phone=innerWidth<=768 || (window.matchMedia?.('(pointer:coarse)')?.matches&&innerWidth<=1100);
+ const phone=innerWidth<=768 || matchMedia('(pointer:coarse)').matches || /Android/i.test(navigator.userAgent);
  document.body.classList.toggle('touchLayout',phone);
  if(!phone&&study.open)study.close();
 }
@@ -2488,7 +2514,7 @@ function keyboardFit(){
  if(Math.abs(viewWidth-innerWidth)>65){viewWidth=innerWidth;peakHeight=innerHeight}
  peakHeight=Math.max(peakHeight,innerHeight);
  const h=window.visualViewport?.height||innerHeight;
- const typing=document.activeElement?.matches('textarea,input');
+ const typing=document.activeElement?.matches('textarea,input,[contenteditable=true]');
  document.body.classList.toggle('keyboardOpen',!!typing&&peakHeight-h>120);
 }
 window.visualViewport?.addEventListener('resize',keyboardFit);
@@ -3044,11 +3070,11 @@ function addToNotebook(msg){
  const list=by('destination4'),d=by('sendNoteDialog'),save=by('commit4'),hint=by('draft4'),owner=currentUser?.uid;
  list.replaceChildren(new Option('Create a new note',''));
  for(const note of getNotes())list.add(new Option(displayName(note)+(editing===note.id?' (open)':''),note.id));
- by('replyName').value=msg.content.split('\n').find(x=>x.trim())?.replace(/[#*]/g,'').trim().slice(0,75)||'Study notes';
+ by('replyName').value=msg.title||msg.content.split('\n').find(x=>x.trim())?.replace(/[#*]/g,'').trim().slice(0,75)||'Study notes';
  const dirty=dirtyEditor();
  list.onchange=()=>{
   by('newName4').hidden=!!list.value;
-  hint.textContent=(dirty?'Your open draft will be saved first. ':'')+(list.value?'Append this reply below the existing text.':'Save this reply as a separate note.');
+  hint.textContent=(dirty?'Your open draft will be saved first. ':'')+(list.value?'Append below the existing text.':'Save as a separate note.');
   save.textContent=dirty?'Save draft and continue':list.value?'Append reply':'Create note';
  };
  list.onchange();by('cancelAdd').onclick=()=>d.close();d.showModal();
@@ -3064,7 +3090,7 @@ function addToNotebook(msg){
    const note=dest?{...notes[index]}:{title:by('replyName').value.trim(),id:crypto.randomUUID(),caption:'',drawing:'[]'};
    const old=note.rich||esc(note.bodyText??note.content??'');
    const el=document.createElement('div');
-   el.innerHTML=cleanMarkup(old+(old?'<div><br></div>':'')+renderMarkdown(msg.content));
+   el.innerHTML=cleanMarkup(old+(old?'<div><br></div>':'')+(msg.briefHTML||renderMarkdown(msg.content)));
    note.rich=tidyMarkup(el);note.bodyText=notePlain(el);note.content=[note.bodyText.trim(),note.caption].filter(Boolean).join('\n\n');note.date=Date.now();
    if(new Blob([JSON.stringify(note)]).size>920000){hint.textContent='This note is too large. Choose a new note.';return}
    if(dest)notes.splice(index,1);notes.unshift(note);saveNotesToStorage(notes);
@@ -3199,3 +3225,61 @@ layer4.onpointerup=layer4.onpointercancel=e=>{
 };
 editor3.addEventListener('scroll',queue4);editor3.addEventListener('input',queue4);
 new ResizeObserver(queue4).observe(editor3);window.addEventListener('resize',queue4);
+
+function focusLabel(active){
+ const icon=active?'M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6':'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6';
+ by('writingMode').innerHTML='<svg class="ink" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icon+'"/></svg>'+(active?'Exit focus':'Focus');
+}
+focusLabel(false);
+const output5=by('exportNote');
+by('saveNotes').insertAdjacentHTML('beforebegin','<button id="export5" class="btn btn-ghost btn-sm">Export</button>');
+document.body.insertAdjacentHTML('beforeend','<dialog class="paperDialog" id="saveFormat"><div class="dHead"><strong>Export notebook</strong><button>Cancel</button></div><p>Includes text and the Sketch attachment. Freehand annotations and rich formatting stay in Notelume.</p></dialog>');
+by('saveFormat').querySelector('button').onclick=()=>by('saveFormat').close();
+by('saveFormat').append(output5);by('export5').onclick=()=>by('saveFormat').showModal();
+output5.addEventListener('click',e=>{if(e.target.matches('button'))by('saveFormat').close()});
+by('paper4').insertAdjacentHTML('beforebegin','<nav id="noteSections" aria-label="Note sections"></nav>');
+tools4.querySelector('[data-cmd=table]').insertAdjacentHTML('beforebegin','<button data-cmd="section" title="Turn the current paragraph into a section heading">Section</button>');
+tools4.addEventListener('click',e=>{
+ if(e.target.dataset.cmd!=='section')return;
+ e.stopImmediatePropagation();setDraw4(false);editor3.focus();
+ const current=getSelection().anchorNode;
+ const heading=(current?.nodeType===1?current:current?.parentElement)?.closest('h2,h3,h4');
+ document.execCommand('formatBlock',false,heading?'p':'h3');
+ if(!heading&&!editor3.querySelector('h3'))document.execCommand('insertHTML',false,'<h3>New section</h3><p><br></p>');
+ updateCharCount();
+},true);
+function indexTitles(root,bar){
+ const heads=[...root.querySelectorAll('h2,h3,h4')];
+ bar.replaceChildren();bar.hidden=!heads.length;
+ for(const [i,h] of heads.entries()){
+  const b=document.createElement('button');b.type='button';b.textContent=h.textContent.trim()||'Section '+(i+1);b.title=b.textContent;
+  b.onclick=()=>{if(root===editor3){
+   editor3.scrollTop+=(h.getBoundingClientRect().top-editor3.getBoundingClientRect().top)/(Number(document.body.style.zoom)||1)-10;
+  }else h.scrollIntoView({behavior:calm()?'instant':'smooth',block:'start'})};
+  bar.append(b);
+ }
+}
+let titleFrame5;
+new MutationObserver(()=>{cancelAnimationFrame(titleFrame5);titleFrame5=requestAnimationFrame(()=>indexTitles(editor3,by('noteSections')))}).observe(editor3,{childList:true,subtree:true,characterData:true});
+indexTitles(editor3,by('noteSections'));
+function finishBrief(note){
+ const out=by('summaryOutput'),foot=by('summaryBadge'),title=displayName(note),toc=by('summaryTOC');
+ if(out.querySelector('.paperTitle')){
+  out.querySelector('.paperTitle').remove();
+  for(const strong of out.querySelectorAll(':scope>strong')){const h=document.createElement('h3');h.textContent=strong.textContent;strong.replaceWith(h)}
+  const terms=out.querySelector('.keywords');
+  if(terms)terms.replaceChildren(document.createTextNode([...terms.children].map(x=>x.textContent).join(' · ')));
+ }
+ const root=out.querySelector('.studyText')||out;
+ if(!root.querySelector('h2,h3,h4'))root.insertAdjacentHTML('afterbegin','<h3>Overview</h3>');
+ const briefHTML=cleanMarkup(root.innerHTML);
+ const name=document.createElement('div');name.className='paperTitle';name.textContent=title;out.prepend(name);
+ indexTitles(root,toc);toc.style.display='flex';
+ foot.insertAdjacentHTML('beforeend','<button class="btn btn-ghost btn-sm" id="copySummary">'+glyph('copy')+' Copy</button><button class="btn btn-primary btn-sm" id="addSummary">'+glyph('notes')+' Add to note</button>');
+ by('copySummary').onclick=()=>copyText(notePlain(out));
+ by('addSummary').onclick=()=>addToNotebook({title:title.slice(0,135)+' · Summary',briefHTML,content:out.innerText});
+}
+for(const [key,label] of [['summary','summary'],['quiz','quiz'],['flashcards','flashcards']]){
+ const section=by('page-'+key);
+ section.querySelector('.tool-card').insertAdjacentHTML('afterend','<div class="busy5" role="status"><div class="summaryWait">Generating '+label+'…</div></div>');
+}
